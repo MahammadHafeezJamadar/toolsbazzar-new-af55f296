@@ -50,6 +50,13 @@
       "when": 1794642775397,
       "tag": "0006_protected_admin_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796396719551,
+      "tag": "0007_restrict_global_settings_reads",
+      "breakpoints": true
     }
   ]
 }

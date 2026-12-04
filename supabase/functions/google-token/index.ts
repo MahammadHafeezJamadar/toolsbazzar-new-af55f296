@@ -21,6 +21,7 @@ serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
@@ -30,6 +31,9 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseKey, {
       global: { headers: { Authorization: authHeader } },
     });
+    const settingsClient = serviceRoleKey
+      ? createClient(supabaseUrl, serviceRoleKey)
+      : supabase;
 
     const {
       data: { user },
@@ -54,7 +58,7 @@ serve(async (req) => {
     let parsedCookies: unknown[] = [];
     let useGlobal = false;
 
-    const { data: globalSetting } = await supabase
+    const { data: globalSetting } = await settingsClient
       .from("global_settings")
       .select("value")
       .eq("key", "global_cookies")
