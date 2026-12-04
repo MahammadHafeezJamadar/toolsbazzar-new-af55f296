@@ -21,6 +21,7 @@ export type Database = {
           is_active: boolean
           message: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -47,6 +48,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           browser?: string | null
           created_at?: string
@@ -83,6 +85,7 @@ export type Database = {
           period_id: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -127,6 +130,7 @@ export type Database = {
           total_income: number
           total_transactions: number
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string
           created_at?: string
@@ -158,6 +162,7 @@ export type Database = {
           updated_at: string
           value: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           key: string
@@ -186,6 +191,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string | null
           created_at?: string
@@ -249,6 +255,7 @@ export type Database = {
           video_remaining: number
           video_updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           api_key?: string | null
           city?: string | null
@@ -335,6 +342,7 @@ export type Database = {
           referred_id: string
           referrer_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credits_awarded?: number
@@ -380,6 +388,7 @@ export type Database = {
           resolved_by: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           device_brand?: string | null
@@ -418,6 +427,7 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -444,6 +454,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: string
@@ -476,6 +487,7 @@ export type Database = {
           triggered_lockout: boolean | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           device_brand?: string | null
           device_id: string
@@ -521,7 +533,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      archive_finance_period: { Args: never; Returns: string }
+      archive_finance_period: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       process_referral: {
         Args: { new_user_id: string; referral_code_input: string }
