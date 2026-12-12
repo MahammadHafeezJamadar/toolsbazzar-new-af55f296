@@ -57,6 +57,41 @@
       "when": 1796396719551,
       "tag": "0007_restrict_global_settings_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797060219197,
+      "tag": "0008_marketplace_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797060259074,
+      "tag": "0009_marketplace_storage_policies_and_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797060387744,
+      "tag": "0010_marketplace_payment_reference",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797060472430,
+      "tag": "0011_marketplace_single_delivery_per_line",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797060991516,
+      "tag": "0012_marketplace_image_visibility",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX marketplace_deliveries_order_item_unique ON public.marketplace_deliveries (order_item_id);

@@ -220,6 +220,458 @@ export type Database = {
         }
         Relationships: []
       }
+      marketplace_banners: {
+        Row: {
+          button_text: string
+          button_url: string
+          created_at: string
+          ends_at: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          sort_order: number
+          starts_at: string | null
+          subtitle: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          button_text?: string
+          button_url?: string
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          sort_order?: number
+          starts_at?: string | null
+          subtitle?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          button_text?: string
+          button_url?: string
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          sort_order?: number
+          starts_at?: string | null
+          subtitle?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      marketplace_categories: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          is_active: boolean
+          name: string
+          slug: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      marketplace_coupons: {
+        Row: {
+          code: string
+          created_at: string
+          discount_type: string
+          discount_value: number
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          max_discount: number | null
+          starts_at: string | null
+          updated_at: string
+          usage_count: number
+          usage_limit: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          discount_type: string
+          discount_value: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_discount?: number | null
+          starts_at?: string | null
+          updated_at?: string
+          usage_count?: number
+          usage_limit?: number | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          discount_type?: string
+          discount_value?: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_discount?: number | null
+          starts_at?: string | null
+          updated_at?: string
+          usage_count?: number
+          usage_limit?: number | null
+        }
+        Relationships: []
+      }
+      marketplace_deliveries: {
+        Row: {
+          delivered_at: string
+          delivered_by: string | null
+          delivery_content: string
+          id: string
+          order_id: string
+          order_item_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          delivered_at?: string
+          delivered_by?: string | null
+          delivery_content: string
+          id?: string
+          order_id: string
+          order_item_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          delivered_at?: string
+          delivered_by?: string | null
+          delivery_content?: string
+          id?: string
+          order_id?: string
+          order_item_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_deliveries_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_deliveries_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_order_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_order_items: {
+        Row: {
+          created_at: string
+          id: string
+          order_id: string
+          product_id: string | null
+          product_name: string
+          product_sku: string | null
+          quantity: number
+          unit_price: number
+          validity_days: number | null
+          variant_id: string | null
+          variant_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          order_id: string
+          product_id?: string | null
+          product_name: string
+          product_sku?: string | null
+          quantity: number
+          unit_price: number
+          validity_days?: number | null
+          variant_id?: string | null
+          variant_name?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          order_id?: string
+          product_id?: string | null
+          product_name?: string
+          product_sku?: string | null
+          quantity?: number
+          unit_price?: number
+          validity_days?: number | null
+          variant_id?: string | null
+          variant_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_order_items_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_orders: {
+        Row: {
+          coupon_code: string | null
+          created_at: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string | null
+          discount_total: number
+          id: string
+          inventory_released: boolean
+          order_number: string
+          payment_method: string
+          payment_reference: string | null
+          payment_status: string
+          status: string
+          subtotal: number
+          total: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coupon_code?: string | null
+          created_at?: string
+          customer_email: string
+          customer_name: string
+          customer_phone?: string | null
+          discount_total?: number
+          id?: string
+          inventory_released?: boolean
+          order_number?: string
+          payment_method?: string
+          payment_reference?: string | null
+          payment_status?: string
+          status?: string
+          subtotal?: number
+          total?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          coupon_code?: string | null
+          created_at?: string
+          customer_email?: string
+          customer_name?: string
+          customer_phone?: string | null
+          discount_total?: number
+          id?: string
+          inventory_released?: boolean
+          order_number?: string
+          payment_method?: string
+          payment_reference?: string | null
+          payment_status?: string
+          status?: string
+          subtotal?: number
+          total?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      marketplace_product_variants: {
+        Row: {
+          compare_at_price: number | null
+          created_at: string
+          id: string
+          name: string
+          price: number
+          product_id: string
+          sku: string | null
+          sort_order: number
+          stock_quantity: number | null
+          updated_at: string
+          validity_days: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          compare_at_price?: number | null
+          created_at?: string
+          id?: string
+          name: string
+          price: number
+          product_id: string
+          sku?: string | null
+          sort_order?: number
+          stock_quantity?: number | null
+          updated_at?: string
+          validity_days?: number | null
+        }
+        Update: {
+          compare_at_price?: number | null
+          created_at?: string
+          id?: string
+          name?: string
+          price?: number
+          product_id?: string
+          sku?: string | null
+          sort_order?: number
+          stock_quantity?: number | null
+          updated_at?: string
+          validity_days?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_product_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_products: {
+        Row: {
+          category_id: string | null
+          compare_at_price: number | null
+          created_at: string
+          created_by: string | null
+          description_html: string
+          featured: boolean
+          gallery_urls: string[]
+          id: string
+          image_url: string | null
+          name: string
+          price: number
+          short_description: string
+          sku: string | null
+          slug: string
+          status: string
+          stock_quantity: number | null
+          tags: string[]
+          updated_at: string
+          validity_days: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          category_id?: string | null
+          compare_at_price?: number | null
+          created_at?: string
+          created_by?: string | null
+          description_html?: string
+          featured?: boolean
+          gallery_urls?: string[]
+          id?: string
+          image_url?: string | null
+          name: string
+          price?: number
+          short_description?: string
+          sku?: string | null
+          slug: string
+          status?: string
+          stock_quantity?: number | null
+          tags?: string[]
+          updated_at?: string
+          validity_days?: number | null
+        }
+        Update: {
+          category_id?: string | null
+          compare_at_price?: number | null
+          created_at?: string
+          created_by?: string | null
+          description_html?: string
+          featured?: boolean
+          gallery_urls?: string[]
+          id?: string
+          image_url?: string | null
+          name?: string
+          price?: number
+          short_description?: string
+          sku?: string | null
+          slug?: string
+          status?: string
+          stock_quantity?: number | null
+          tags?: string[]
+          updated_at?: string
+          validity_days?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_storefront_settings: {
+        Row: {
+          id: string
+          is_public: boolean
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          is_public?: boolean
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Update: {
+          id?: string
+          is_public?: boolean
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           api_key: string | null
@@ -537,6 +989,16 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      create_marketplace_order: {
+        Args: {
+          p_coupon_code?: string
+          p_customer_email: string
+          p_customer_name: string
+          p_customer_phone?: string
+          p_items: Json
+        }
+        Returns: Json
+      }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       process_referral: {
         Args: { new_user_id: string; referral_code_input: string }
@@ -545,6 +1007,19 @@ export type Database = {
       replace_user_gmail: {
         Args: { p_new_id: string; p_old_id: string; p_user_id: string }
         Returns: undefined
+      }
+      submit_marketplace_payment_reference: {
+        Args: { p_order_id: string; p_reference: string }
+        Returns: boolean
+      }
+      update_marketplace_order: {
+        Args: {
+          p_order_id: string
+          p_payment_reference?: string
+          p_payment_status: string
+          p_status: string
+        }
+        Returns: boolean
       }
     }
     Enums: {

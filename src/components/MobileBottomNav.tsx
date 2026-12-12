@@ -27,7 +27,12 @@ const MobileBottomNav = () => {
   ];
 
   // Hide on admin pages — admin has its own bottom nav
-  if (location.pathname.startsWith("/admin")) return null;
+  if (
+    location.pathname.startsWith("/admin") ||
+    location.pathname.startsWith("/super-admin") ||
+    location.pathname.startsWith("/marketplace") ||
+    location.pathname === "/about"
+  ) return null;
 
   const isActive = (path: string) => {
     if (path === "/") return location.pathname === "/";

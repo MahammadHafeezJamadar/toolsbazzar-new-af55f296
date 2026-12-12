@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Shield, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -9,13 +9,13 @@ const navLinks = [
   { label: "Features", href: "#features" },
   { label: "Pricing", href: "#pricing" },
   { label: "Reviews", href: "#testimonials" },
-  { label: "About", href: "#about" },
 ];
 
 const Navbar = () => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const check = async () => {
@@ -81,6 +81,9 @@ const Navbar = () => {
               {l.label}
             </button>
           ))}
+          <Button type="button" variant="ghost" size="sm" onClick={() => navigate("/marketplace")} className="text-sm text-muted-foreground hover:text-foreground">Marketplace</Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => navigate("/about")} className="text-sm text-muted-foreground hover:text-foreground">About</Button>
+          {isAdmin && <Button type="button" variant="outline" size="sm" onClick={() => navigate("/super-admin")}>Super Admin</Button>}
           {loggedIn ? (
             <>
               <Button size="sm" className="bg-cyan-600 hover:bg-cyan-700 text-white font-semibold border-0 uppercase" style={{ letterSpacing: '0.04em' }} asChild>
@@ -134,18 +137,13 @@ const Navbar = () => {
                     {l.label}
                   </button>
                 ))}
+                <Button type="button" variant="ghost" onClick={() => { setMobileOpen(false); navigate("/marketplace"); }} className="justify-start px-4 py-3 text-white/80">Marketplace</Button>
+                <Button type="button" variant="ghost" onClick={() => { setMobileOpen(false); navigate("/about"); }} className="justify-start px-4 py-3 text-white/80">About ToolsBazzar</Button>
                 {isAdmin && (
-                  <Link
-                    to="/admin"
-                    onClick={() => setMobileOpen(false)}
-                    className="mt-2 flex items-center gap-2 px-4 py-3 rounded-lg text-sm font-bold"
-                    style={{
-                      background: 'linear-gradient(135deg, hsl(174 72% 46%), hsl(150 60% 45%))',
-                      color: '#0a0a0a',
-                    }}
-                  >
-                    <Shield className="h-4 w-4" /> Admin Panel
-                  </Link>
+                  <div className="mt-2 grid gap-2">
+                    <Button type="button" onClick={() => { setMobileOpen(false); navigate("/admin"); }} className="justify-start"><Shield className="h-4 w-4" />Admin Panel</Button>
+                    <Button type="button" variant="outline" onClick={() => { setMobileOpen(false); navigate("/super-admin"); }} className="justify-start"><Shield className="h-4 w-4" />Super Admin</Button>
+                  </div>
                 )}
                 <div className="h-px bg-border my-3" />
                 {loggedIn ? (

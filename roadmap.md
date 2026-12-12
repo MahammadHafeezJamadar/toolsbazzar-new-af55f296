@@ -5,3 +5,9 @@
 - [x] Polish Dashboard statistics, compact Gmail alerts and Users presentation.
 - [x] Verify desktop/mobile navigation and preserved Finance access.
 - [x] Transfer only the two intended accounts' admin roles and verify access and record preservation.
+- [ ] Fix the Not Found button handler type error.
+- [ ] Add isolated Super Admin authorization and additive marketplace tables with row-level access rules.
+- [ ] Build product/category management, rich descriptions, and image uploads.
+- [ ] Build the customer marketplace, product pages, cart, checkout, order history, and digital delivery views.
+- [ ] Add order/customer management, coupons, banners, editable storefront settings, and the requested About page.
+- [ ] Run targeted tests and verify marketplace flows and existing Admin/Finance preservation; do not publish.

@@ -19,6 +19,9 @@ import ProfilePage from "./pages/ProfilePage";
 import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 import Downloads from "./pages/Downloads";
+import SuperAdmin from "./pages/SuperAdmin";
+import Marketplace from "./pages/Marketplace";
+import About from "./pages/About";
 
 const queryClient = new QueryClient();
 
@@ -42,6 +45,9 @@ const App = () => (
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/downloads" element={<Downloads />} />
+          <Route path="/super-admin/*" element={<SuperAdmin />} />
+          <Route path="/marketplace/*" element={<Marketplace />} />
+          <Route path="/about" element={<About />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         <MobileBottomNav />
