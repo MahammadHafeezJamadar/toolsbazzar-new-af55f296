@@ -27,9 +27,9 @@ import { motion } from "framer-motion";
 interface Profile {
   id: string;
   email: string;
-  name: string;
-  plan: string;
-  subscription_active: boolean;
+  name: string | null;
+  plan: string | null;
+  subscription_active: boolean | null;
   expiry_date: string | null;
   is_admin: boolean | null;
   referral_code: string | null;

@@ -50,9 +50,9 @@ import { useGmailStock } from "@/hooks/use-gmail-stock";
 interface UserProfile {
   id: string;
   email: string;
-  name: string;
-  plan: string;
-  subscription_active: boolean;
+  name: string | null;
+  plan: string | null;
+  subscription_active: boolean | null;
   video_remaining?: number | null;
   video_updated_at?: string | null;
   expiry_date: string | null;
@@ -340,7 +340,7 @@ const Admin = () => {
   const planRevenue: Record<string, number> = { Basic: 299, Pro: 499, Ultra: 799 };
   const monthlyRevenue = users
     .filter((u) => u.subscription_active)
-    .reduce((sum, u) => sum + (planRevenue[u.plan] || 0), 0);
+    .reduce((sum, u) => sum + (planRevenue[u.plan ?? ""] || 0), 0);
 
   if (loading) {
     return (
@@ -690,7 +690,7 @@ const UserCard = ({
   referralCount: number;
 }) => {
   const [expanded, setExpanded] = useState(false);
-  const [plan, setPlan] = useState(user.plan);
+  const [plan, setPlan] = useState(user.plan ?? "Starter");
   const [expiry, setExpiry] = useState(user.expiry_date || "");
   const [credOpen, setCredOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -707,7 +707,7 @@ const UserCard = ({
   );
 
   const initials = (user.name || user.email || "U").split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
-  const pc = planStyles[user.plan] || planStyles.Basic;
+  const pc = planStyles[user.plan ?? "Basic"] || planStyles.Basic;
   const { accounts } = useGmailStock();
   const assignedGmails = accounts.filter((a) => a.user_id === user.id).length;
   const daysInfo = getDaysRemaining(user.expiry_date);
@@ -1050,7 +1050,7 @@ const UserCard = ({
                           <Monitor className="h-4 w-4" style={{ color: pc.text }} /> Device Sessions — {user.email}
                         </DialogTitle>
                       </DialogHeader>
-                      <DeviceSessionsSection sessions={sessions} sessionsLoading={sessionsLoading} userPlan={user.plan} revokeSession={revokeSession} userId={user.id} />
+                      <DeviceSessionsSection sessions={sessions} sessionsLoading={sessionsLoading} userPlan={user.plan ?? ""} revokeSession={revokeSession} userId={user.id} />
                     </DialogContent>
                   </Dialog>
 
@@ -1073,7 +1073,7 @@ const UserCard = ({
                           <InfoRow label="Email" value={user.email} />
                           <InfoRow label="WhatsApp" value={user.mobile_number} />
                           <InfoRow label="Plan" value={user.plan} />
-                          <InfoRow label="Status" value={user.subscription_active ? "Active" : "Inactive"} isStatus active={user.subscription_active} />
+                          <InfoRow label="Status" value={user.subscription_active ? "Active" : "Inactive"} isStatus active={user.subscription_active === true} />
                         </Section>
                         <Section title="Address">
                           <InfoRow label="Street" value={user.street_address} />
@@ -1104,7 +1104,7 @@ const UserCard = ({
                       color: user.subscription_active ? "#ef4444" : "#22c55e",
                       border: `1px solid ${user.subscription_active ? "rgba(239,68,68,0.3)" : "rgba(34,197,94,0.3)"}`,
                     }}
-                    onClick={() => toggleSubscription(user.id, user.subscription_active)}
+                    onClick={() => toggleSubscription(user.id, user.subscription_active === true)}
                   >
                     {user.subscription_active ? "Deactivate" : "Activate"}
                   </button>
@@ -1482,7 +1482,7 @@ const UserDetailsTab = ({
           const complete = isComplete(u);
           const initials = (u.name || u.email || "U").split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
           const planColors: Record<string, { bg: string; text: string }> = { Starter: { bg: "rgba(56,189,248,0.08)", text: "#38bdf8" }, Basic: { bg: "rgba(56,189,248,0.08)", text: "#38bdf8" }, Pro: { bg: "rgba(168,85,247,0.08)", text: "#a855f7" }, Ultra: { bg: "rgba(251,191,36,0.08)", text: "#fbbf24" } };
-          const pc = planColors[u.plan] || planColors.Basic;
+          const pc = planColors[u.plan ?? "Basic"] || planColors.Basic;
           return (
             <div
               key={u.id}
@@ -1570,7 +1570,7 @@ const UserDetailsTab = ({
                   </Section>
                   <Section title="Account Details">
                     <InfoRow label="Plan" value={u.plan} />
-                    <InfoRow label="Status" value={u.subscription_active ? "Active" : "Inactive"} isStatus active={u.subscription_active} />
+                    <InfoRow label="Status" value={u.subscription_active ? "Active" : "Inactive"} isStatus active={u.subscription_active === true} />
                     <InfoRow label="Expiry" value={u.expiry_date} />
                     <InfoRow label="Registered" value={u.created_at ? new Date(u.created_at).toLocaleDateString() : null} />
                   </Section>
@@ -1581,7 +1581,7 @@ const UserDetailsTab = ({
                     <InfoRow label="Referred By" value={u.referred_by || "None"} />
                   </Section>
                   <Section title="Device Sessions">
-                    <DeviceSessionsSection sessions={detailSessions} sessionsLoading={detailSessionsLoading} userPlan={u.plan} userId={u.id} />
+                    <DeviceSessionsSection sessions={detailSessions} sessionsLoading={detailSessionsLoading} userPlan={u.plan ?? ""} userId={u.id} />
                   </Section>
                 </div>
               </>
