@@ -4,7 +4,7 @@ import { Download, Lock, Puzzle, Crown, Users, ShieldCheck } from "lucide-react"
 import { toast } from "sonner";
 
 const PRIVATE_EXTENSION_URL =
-  "https://github.com/MahammadHafeezJamadar/FlowX_/releases/download/Extensions/Google_ultra.zip";
+  "https://github.com/MahammadHafeezJamadar/FlowX_/releases/download/Extensions/Flow_Ultra.zip";
 const SHARED_EXTENSION_URL =
   "https://github.com/MahammadHafeezJamadar/FlowX_/releases/download/Extensions/FlowX_Extension._.Shared.zip";
 
