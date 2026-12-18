@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hasCompleteMarketplaceDelivery, isInStock, isPublicMarketplaceProduct, productInputSchema, sanitizeProductDescription, slugify, variantInputSchema } from "./marketplace";
-import { canApproveMarketplacePayment, canCompleteMarketplaceDelivery, canSubmitMarketplacePayment, DEFAULT_MARKETPLACE_UPI_ID, getMarketplacePaymentStatusLabel, PAYMENT_SUBMISSION_SUCCESS_MESSAGE } from "./marketplace-payment";
+import { canApproveMarketplacePayment, canCompleteMarketplaceDelivery, canSubmitMarketplacePayment, canViewMarketplaceQr, DEFAULT_MARKETPLACE_UPI_ID, getMarketplacePaymentStatusLabel, PAYMENT_SUBMISSION_SUCCESS_MESSAGE } from "./marketplace-payment";
 import { getStorefrontProductSections, isValidMarketplaceDeal } from "./storefront";
 
 describe("marketplace input rules", () => {
@@ -97,6 +97,15 @@ describe("manual marketplace payment rules", () => {
     expect(canSubmitMarketplacePayment("awaiting_payment", "failed")).toBe(true);
     expect(canSubmitMarketplacePayment("payment_review", "pending_review")).toBe(false);
     expect(canSubmitMarketplacePayment("delivered", "paid")).toBe(false);
+  });
+
+  it("shows the configured QR only while an order can still be paid or verified", () => {
+    expect(canViewMarketplaceQr("awaiting_payment", "unpaid")).toBe(true);
+    expect(canViewMarketplaceQr("payment_review", "pending_review")).toBe(true);
+    expect(canViewMarketplaceQr("awaiting_payment", "failed")).toBe(true);
+    expect(canViewMarketplaceQr("paid", "paid")).toBe(false);
+    expect(canViewMarketplaceQr("delivered", "paid")).toBe(false);
+    expect(canViewMarketplaceQr("awaiting_payment", "refunded")).toBe(false);
   });
 
   it("requires a verified payment and saved details for every item before delivery", () => {

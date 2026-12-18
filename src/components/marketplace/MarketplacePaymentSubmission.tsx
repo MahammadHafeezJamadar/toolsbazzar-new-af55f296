@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { formatInr, type MarketplaceOrder, type MarketplaceOrderItem } from "@/lib/marketplace";
-import { canSubmitMarketplacePayment, DEFAULT_MARKETPLACE_UPI_ID, getMarketplacePaymentStatusLabel, PAYMENT_SUBMISSION_SUCCESS_MESSAGE } from "@/lib/marketplace-payment";
+import { canSubmitMarketplacePayment, canViewMarketplaceQr, DEFAULT_MARKETPLACE_UPI_ID, getMarketplacePaymentStatusLabel, PAYMENT_SUBMISSION_SUCCESS_MESSAGE } from "@/lib/marketplace-payment";
 import { getMarketplaceQrUrl, uploadMarketplacePaymentProof } from "@/lib/marketplace-media";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -35,7 +35,7 @@ const MarketplacePaymentSubmission = ({ order, items, settings, onSubmitted }: M
   const upiId = settings.payment_upi_id?.trim() || DEFAULT_MARKETPLACE_UPI_ID;
   const recipient = settings.payment_recipient_name?.trim() ?? "";
   const qrPath = settings.payment_qr_path?.trim() ?? "";
-  const showQr = settings.payment_qr_enabled === "true" && !!qrPath;
+  const showQr = settings.payment_qr_enabled === "true" && !!qrPath && canViewMarketplaceQr(order.status, order.payment_status);
   const paymentStatus = getMarketplacePaymentStatusLabel(order.payment_status);
   const canSubmit = canSubmitMarketplacePayment(order.status, order.payment_status);
 

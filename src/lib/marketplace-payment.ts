@@ -13,6 +13,9 @@ export const getMarketplacePaymentStatusLabel = (status: string): string => {
 export const canSubmitMarketplacePayment = (orderStatus: string, paymentStatus: string): boolean =>
   ["awaiting_payment", "payment_review"].includes(orderStatus) && ["unpaid", "failed"].includes(paymentStatus);
 
+export const canViewMarketplaceQr = (orderStatus: string, paymentStatus: string): boolean =>
+  ["awaiting_payment", "payment_review"].includes(orderStatus) && ["unpaid", "pending_review", "failed"].includes(paymentStatus);
+
 export const canApproveMarketplacePayment = (paymentStatus: string, reference: string | null): boolean =>
   paymentStatus === "pending_review" && !!reference?.trim();
 
