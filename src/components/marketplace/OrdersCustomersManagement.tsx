@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { formatInr, type MarketplaceDelivery, type MarketplaceOrder, type MarketplaceOrderItem } from "@/lib/marketplace";
+import { formatInr, hasCompleteMarketplaceDelivery, type MarketplaceDelivery, type MarketplaceOrder, type MarketplaceOrderItem } from "@/lib/marketplace";
 import { toast } from "sonner";
 
 const ORDER_STATES = ["awaiting_payment", "payment_review", "paid", "processing", "delivered", "cancelled", "refunded"];
@@ -24,6 +24,7 @@ const OrderEditor = ({ order, onClose, onUpdated }: { order: MarketplaceOrder; o
   const [paymentReference, setPaymentReference] = useState(order.payment_reference ?? "");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -32,7 +33,13 @@ const OrderEditor = ({ order, onClose, onUpdated }: { order: MarketplaceOrder; o
       supabase.from("marketplace_deliveries").select("*").eq("order_id", order.id),
     ]).then(([itemResult, deliveryResult]) => {
       if (!active) return;
-      if (itemResult.error || deliveryResult.error) toast.error("Could not load the complete order");
+      const failed = itemResult.error ?? deliveryResult.error;
+      if (failed) {
+        setLoadError(failed.message);
+        setLoading(false);
+        toast.error("Could not load the complete order");
+        return;
+      }
       const loadedItems = itemResult.data ?? [];
       const loadedDeliveries = deliveryResult.data ?? [];
       setItems(loadedItems);
@@ -48,7 +55,7 @@ const OrderEditor = ({ order, onClose, onUpdated }: { order: MarketplaceOrder; o
     if (!content || content.length > 20000) { toast.error("Enter delivery details up to 20,000 characters"); return; }
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { toast.error("Your session has expired"); return; }
-    const { error } = await supabase.from("marketplace_deliveries").upsert({
+    const { data: savedDelivery, error } = await supabase.from("marketplace_deliveries").upsert({
       order_id: order.id,
       order_item_id: item.id,
       user_id: order.user_id,
@@ -56,18 +63,19 @@ const OrderEditor = ({ order, onClose, onUpdated }: { order: MarketplaceOrder; o
       delivered_by: session.user.id,
       delivered_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
-    }, { onConflict: "order_item_id" });
+    }, { onConflict: "order_item_id" }).select("*").single();
     if (error) toast.error(error.message);
+    else if (!savedDelivery?.id) toast.error("The database did not confirm saving this delivery");
     else {
       toast.success("Delivery saved for this order item");
-      const { data } = await supabase.from("marketplace_deliveries").select("*").eq("order_item_id", item.id).maybeSingle();
-      if (data) setDeliveries((current) => [...current.filter((delivery) => delivery.order_item_id !== item.id), data]);
+      setDeliveries((current) => [...current.filter((delivery) => delivery.order_item_id !== item.id), savedDelivery]);
     }
   };
 
   const saveOrder = async () => {
-    if (status === "delivered" && items.some((item) => !(deliveryText[item.id] ?? "").trim())) {
-      toast.error("Add delivery details for every item before completing delivery");
+    const savedDeliveryContent = Object.fromEntries(deliveries.map((delivery) => [delivery.order_item_id, delivery.delivery_content]));
+    if (status === "delivered" && !hasCompleteMarketplaceDelivery(items, savedDeliveryContent)) {
+      toast.error("Save delivery details for every item before completing delivery");
       return;
     }
     if (status === "delivered" && paymentStatus !== "paid") {
@@ -75,7 +83,7 @@ const OrderEditor = ({ order, onClose, onUpdated }: { order: MarketplaceOrder; o
       return;
     }
     setSaving(true);
-    const { error } = await supabase.rpc("update_marketplace_order", {
+    const { data, error } = await supabase.rpc("update_marketplace_order", {
       p_order_id: order.id,
       p_status: status,
       p_payment_status: paymentStatus,
@@ -83,6 +91,7 @@ const OrderEditor = ({ order, onClose, onUpdated }: { order: MarketplaceOrder; o
     });
     setSaving(false);
     if (error) toast.error(error.message);
+    else if (data !== true) toast.error("The database did not confirm this order update");
     else { toast.success("Order updated"); onUpdated(); onClose(); }
   };
 
@@ -98,7 +107,7 @@ const OrderEditor = ({ order, onClose, onUpdated }: { order: MarketplaceOrder; o
           <div className="rounded-sm border border-border p-3"><p className="text-xs text-muted-foreground">Coupon</p><p className="mt-1 font-semibold">{order.coupon_code || "—"}</p></div>
           <div className="rounded-sm border border-border p-3"><p className="text-xs text-muted-foreground">Customer phone</p><p className="mt-1 font-semibold">{order.customer_phone || "—"}</p></div>
         </div>
-        {loading ? <div className="flex justify-center py-8"><LoaderCircle className="h-5 w-5 animate-spin text-accent" /></div> : (
+        {loading ? <div className="flex justify-center py-8"><LoaderCircle className="h-5 w-5 animate-spin text-accent" /></div> : loadError ? <p role="alert" className="rounded-md border border-destructive/40 p-4 text-sm text-destructive">Could not safely edit this order because its items or delivery details failed to load: {loadError}. Close and reopen the order to try again.</p> : (
           <div className="space-y-4">
             <section className="space-y-2">
               <h3 className="text-sm font-semibold">Purchased items and delivery</h3>
@@ -120,7 +129,7 @@ const OrderEditor = ({ order, onClose, onUpdated }: { order: MarketplaceOrder; o
             <div><Label htmlFor="payment-ref">Payment reference</Label><Input id="payment-ref" value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)} maxLength={255} className="mt-1" /></div>
           </div>
         )}
-        <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Close</Button><Button type="button" onClick={() => void saveOrder()} disabled={saving || loading}>{saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ClipboardCheck className="h-4 w-4" />}Save order</Button></DialogFooter>
+        <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Close</Button><Button type="button" onClick={() => void saveOrder()} disabled={saving || loading || !!loadError}>{saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ClipboardCheck className="h-4 w-4" />}Save order</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
@@ -132,11 +141,18 @@ export const OrdersManagement = () => {
   const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<MarketplaceOrder | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
+    setLoadError(null);
     const { data, error } = await supabase.from("marketplace_orders").select("*").order("created_at", { ascending: false });
-    if (error) toast.error("Could not load orders");
+    if (error) {
+      setLoadError(error.message);
+      setLoading(false);
+      toast.error("Could not load orders");
+      return;
+    }
     setOrders(data ?? []);
     setLoading(false);
   };
@@ -154,7 +170,7 @@ export const OrdersManagement = () => {
         <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search order, customer, or email" className="pl-9" /></div>
         <Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger className="w-full sm:w-52"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All orders</SelectItem><SelectItem value="needs_review">Payment review</SelectItem>{ORDER_STATES.map((state) => <SelectItem key={state} value={state}>{readableState(state)}</SelectItem>)}</SelectContent></Select>
       </div>
-      {loading ? <div className="flex justify-center py-16"><LoaderCircle className="h-6 w-6 animate-spin text-accent" /></div> : filtered.length ? <div className="space-y-2">
+      {loading ? <div className="flex justify-center py-16"><LoaderCircle className="h-6 w-6 animate-spin text-accent" /></div> : loadError ? <p role="alert" className="rounded-md border border-destructive/40 p-4 text-sm text-destructive">Orders could not be loaded: {loadError}. Reopen this section to try again.</p> : filtered.length ? <div className="space-y-2">
         {filtered.map((order) => <article key={order.id} className="flex flex-col gap-3 rounded-md border border-border bg-card/60 p-4 sm:flex-row sm:items-center">
           <div className="flex min-w-0 flex-1 items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-muted"><ShoppingBag className="h-5 w-5 text-accent" /></div><div className="min-w-0"><p className="font-semibold">{order.order_number}</p><p className="truncate text-xs text-muted-foreground">{order.customer_name} · {order.customer_email}</p></div></div>
           <div className="flex items-center justify-between gap-4 sm:justify-end"><div><p className="font-semibold">{formatInr(order.total)}</p><p className="text-xs text-muted-foreground">{new Date(order.created_at).toLocaleDateString("en-IN")}</p></div><div className="text-right"><p className="text-sm">{readableState(order.status)}</p><p className={`text-xs ${order.payment_status === "pending_review" ? "text-destructive" : "text-muted-foreground"}`}>Payment: {readableState(order.payment_status)}</p></div><Button type="button" variant="outline" size="sm" onClick={() => setSelected(order)}>Manage</Button></div>

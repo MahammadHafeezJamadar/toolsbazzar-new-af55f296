@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isInStock, isPublicMarketplaceProduct, productInputSchema, sanitizeProductDescription, slugify, variantInputSchema } from "./marketplace";
+import { hasCompleteMarketplaceDelivery, isInStock, isPublicMarketplaceProduct, productInputSchema, sanitizeProductDescription, slugify, variantInputSchema } from "./marketplace";
 
 describe("marketplace input rules", () => {
   it("converts product names to stable lowercase slugs", () => {
@@ -32,6 +32,14 @@ describe("marketplace input rules", () => {
   it("treats null stock as unlimited and zero stock as unavailable", () => {
     expect(isInStock(null)).toBe(true);
     expect(isInStock(0)).toBe(false);
+  });
+
+  it("requires non-empty delivery details for every order item", () => {
+    const items = [{ id: "item-1" }, { id: "item-2" }];
+    expect(hasCompleteMarketplaceDelivery(items, { "item-1": "License key", "item-2": "Instructions" })).toBe(true);
+    expect(hasCompleteMarketplaceDelivery(items, { "item-1": "License key", "item-2": "   " })).toBe(false);
+    expect(hasCompleteMarketplaceDelivery(items, { "item-1": "License key" })).toBe(false);
+    expect(hasCompleteMarketplaceDelivery([], {})).toBe(false);
   });
 
   it("shows only published products on the public storefront", () => {

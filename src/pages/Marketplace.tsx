@@ -418,21 +418,36 @@ const CustomerAccount = () => {
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [references, setReferences] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = async () => {
+    setLoading(true);
+    setLoadError(null);
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { navigate("/login"); return; }
     const [orderResult, settingsData] = await Promise.all([
       supabase.from("marketplace_orders").select("*").order("created_at", { ascending: false }),
       readSettings(),
     ]);
-    if (orderResult.error) toast.error("Could not load your purchase history");
+    if (orderResult.error) {
+      setLoadError(orderResult.error.message);
+      setLoading(false);
+      toast.error("Could not load your purchase history");
+      return;
+    }
     const loadedOrders = orderResult.data ?? [];
     const orderIds = loadedOrders.map((order) => order.id);
     const [itemResult, deliveryResult] = orderIds.length ? await Promise.all([
       supabase.from("marketplace_order_items").select("*").in("order_id", orderIds).order("created_at", { ascending: false }),
       supabase.from("marketplace_deliveries").select("*").in("order_id", orderIds),
     ]) : [{ data: [], error: null }, { data: [], error: null }];
+    const relatedDataError = itemResult.error ?? deliveryResult.error;
+    if (relatedDataError) {
+      setLoadError(relatedDataError.message);
+      setLoading(false);
+      toast.error("Could not load complete purchase details");
+      return;
+    }
     setOrders(loadedOrders);
     setItems(itemResult.data ?? []);
     setDeliveries(deliveryResult.data ?? []);
@@ -445,15 +460,16 @@ const CustomerAccount = () => {
   const submitReference = async (order: MarketplaceOrder) => {
     const reference = references[order.id]?.trim() ?? "";
     if (!reference || reference.length > 255) { toast.error("Enter a payment reference up to 255 characters"); return; }
-    const { error } = await supabase.rpc("submit_marketplace_payment_reference", { p_order_id: order.id, p_reference: reference });
+    const { data, error } = await supabase.rpc("submit_marketplace_payment_reference", { p_order_id: order.id, p_reference: reference });
     if (error) toast.error(error.message);
+    else if (data !== true) toast.error("The database did not confirm your payment reference");
     else { toast.success("Payment reference sent for review"); void load(); }
   };
 
   if (loading) return <StoreLayout><div className="flex justify-center py-20"><LoaderCircle className="h-7 w-7 animate-spin text-accent" /></div></StoreLayout>;
   return <StoreLayout>
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase text-accent">Your account</p><h1 className="mt-1 font-display text-2xl font-bold">Orders and deliveries</h1></div><Button type="button" variant="outline" onClick={() => navigate("/marketplace")}>Continue shopping</Button></div>
-    {orders.length ? <div className="space-y-4">{orders.map((order) => {
+    {loadError ? <div role="alert" className="border-y border-destructive/40 py-10 text-center"><p className="text-sm text-destructive">Your purchase history could not be loaded: {loadError}</p><Button type="button" className="mt-4" onClick={() => void load()}>Try again</Button></div> : orders.length ? <div className="space-y-4">{orders.map((order) => {
       const orderItems = items.filter((item) => item.order_id === order.id);
       const orderDeliveries = deliveries.filter((delivery) => delivery.order_id === order.id);
       const needsPaymentReference = order.status === "awaiting_payment" || order.status === "payment_review";

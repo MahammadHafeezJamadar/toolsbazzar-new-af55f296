@@ -119,4 +119,9 @@ export const formatInr = (amount: number): string => new Intl.NumberFormat("en-I
 
 export const isInStock = (stockQuantity: number | null): boolean => stockQuantity === null || stockQuantity > 0;
 
+export const hasCompleteMarketplaceDelivery = (
+  items: readonly { id: string }[],
+  deliveryContent: Readonly<Record<string, string>>,
+): boolean => items.length > 0 && items.every((item) => (deliveryContent[item.id] ?? "").trim().length > 0);
+
 export const isPublicMarketplaceProduct = (product: Pick<MarketplaceProduct, "status">): boolean => product.status === "published";

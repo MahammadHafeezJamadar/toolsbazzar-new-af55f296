@@ -11,5 +11,5 @@
 - [x] Build the customer marketplace, product pages, cart, checkout, order history, and digital delivery views.
 - [x] Add order/customer management, coupons, banners, editable storefront settings, and the requested About page.
 - [x] Run focused tests and verify authorized admin screens, public storefront, mobile fit, and preserved Admin/Finance paths; do not publish.
-- [ ] Verify product save, publish, edit, and hide with one disposable live listing — waiting for user approval; do not alter existing listings.
-- [ ] Verify final order delivery — waiting for permission to create temporary customer/order data; keep existing records untouched.
+- [ ] Verify product save, publish, edit, and hide with isolated temporary data — waiting for a safe test database; preview and published app share the same database, so do not add a live listing.
+- [ ] Verify final order delivery with isolated temporary data — waiting for a safe test database; do not create production orders or alter existing records.
