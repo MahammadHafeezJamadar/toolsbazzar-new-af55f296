@@ -590,6 +590,7 @@ export type Database = {
           tags: string[]
           updated_at: string
           validity_days: number | null
+          warranty_details: string | null
         }
         ComputedFields: never
         Insert: {
@@ -612,6 +613,7 @@ export type Database = {
           tags?: string[]
           updated_at?: string
           validity_days?: number | null
+          warranty_details?: string | null
         }
         Update: {
           category_id?: string | null
@@ -633,6 +635,7 @@ export type Database = {
           tags?: string[]
           updated_at?: string
           validity_days?: number | null
+          warranty_details?: string | null
         }
         Relationships: [
           {
@@ -1007,6 +1010,10 @@ export type Database = {
       replace_user_gmail: {
         Args: { p_new_id: string; p_old_id: string; p_user_id: string }
         Returns: undefined
+      }
+      save_marketplace_product: {
+        Args: { p_product: Json; p_product_id: string; p_variants: Json }
+        Returns: string
       }
       submit_marketplace_payment_reference: {
         Args: { p_order_id: string; p_reference: string }

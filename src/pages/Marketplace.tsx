@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { formatInr, getMarketplaceImageUrl, isInStock, resolveProductDescription, type MarketplaceCategory, type MarketplaceDelivery, type MarketplaceOrder, type MarketplaceOrderItem, type MarketplaceProduct, type MarketplaceVariant } from "@/lib/marketplace";
+import { formatInr, getMarketplaceImageUrl, isInStock, isPublicMarketplaceProduct, resolveProductDescription, type MarketplaceCategory, type MarketplaceDelivery, type MarketplaceOrder, type MarketplaceOrderItem, type MarketplaceProduct, type MarketplaceVariant } from "@/lib/marketplace";
 import StoreHeader from "@/components/marketplace/StoreHeader";
 import { StoreCartProvider, useStoreCart, type StoreCartLine } from "@/components/marketplace/StoreCartProvider";
 import { toast } from "sonner";
@@ -42,41 +42,50 @@ const useCartDisplay = (items: StoreCartLine[]) => {
       setLoading(false);
       return () => { active = false; };
     }
-    setLoading(true);
-    const productIds = [...new Set(items.map((item) => item.productId))];
-    Promise.all([
-      supabase.from("marketplace_products").select("*").in("id", productIds).eq("status", "published"),
-      supabase.from("marketplace_product_variants").select("*").in("product_id", productIds).order("sort_order"),
-    ]).then(async ([productResult, variantResult]) => {
-      if (!active) return;
-      const products = productResult.data ?? [];
-      const variants = variantResult.data ?? [];
-      const productMap = new Map(products.map((product) => [product.id, product]));
-      const variantMap = new Map(variants.map((variant) => [variant.id, variant]));
-      const variantsByProduct = new Map<string, MarketplaceVariant[]>();
-      for (const variant of variants) variantsByProduct.set(variant.product_id, [...(variantsByProduct.get(variant.product_id) ?? []), variant]);
-      const categoryIds = [...new Set(products.flatMap((product) => product.category_id ? [product.category_id] : []))];
-      const { data: categories } = categoryIds.length
-        ? await supabase.from("marketplace_categories").select("id,name").in("id", categoryIds)
-        : { data: [] };
-      const categoryMap = new Map((categories ?? []).map((category) => [category.id, category.name]));
-      const built = await Promise.all(items.map(async (line) => {
-        const product = productMap.get(line.productId) ?? null;
-        const variant = line.variantId ? variantMap.get(line.variantId) ?? null : null;
-        return {
-          line,
-          product,
-          variant,
-          imageUrl: product?.image_url ? await getMarketplaceImageUrl(product.image_url) : null,
-          categoryName: product?.category_id ? categoryMap.get(product.category_id) ?? null : null,
-          hasVariants: !!product && (variantsByProduct.get(product.id)?.length ?? 0) > 0,
-        };
-      }));
-      if (active) { setLines(built); setLoading(false); }
-    }).catch(() => {
-      if (active) { setLines(items.map((line) => ({ line, product: null, variant: null, imageUrl: null, categoryName: null, hasVariants: false }))); setLoading(false); }
-    });
-    return () => { active = false; };
+    const load = async (showLoading: boolean) => {
+      if (showLoading) setLoading(true);
+      try {
+        const productIds = [...new Set(items.map((item) => item.productId))];
+        const [productResult, variantResult] = await Promise.all([
+          supabase.from("marketplace_products").select("*").in("id", productIds).eq("status", "published"),
+          supabase.from("marketplace_product_variants").select("*").in("product_id", productIds).order("sort_order"),
+        ]);
+        if (!active) return;
+        const failed = productResult.error ?? variantResult.error;
+        if (failed) throw failed;
+        const products = productResult.data ?? [];
+        const variants = variantResult.data ?? [];
+        const productMap = new Map(products.map((product) => [product.id, product]));
+        const variantMap = new Map(variants.map((variant) => [variant.id, variant]));
+        const variantsByProduct = new Map<string, MarketplaceVariant[]>();
+        for (const variant of variants) variantsByProduct.set(variant.product_id, [...(variantsByProduct.get(variant.product_id) ?? []), variant]);
+        const categoryIds = [...new Set(products.flatMap((product) => product.category_id ? [product.category_id] : []))];
+        const categoryResult = categoryIds.length
+          ? await supabase.from("marketplace_categories").select("id,name").in("id", categoryIds)
+          : { data: [], error: null };
+        if (categoryResult.error) throw categoryResult.error;
+        const categoryMap = new Map((categoryResult.data ?? []).map((category) => [category.id, category.name]));
+        const built = await Promise.all(items.map(async (line) => {
+          const product = productMap.get(line.productId) ?? null;
+          const variant = line.variantId ? variantMap.get(line.variantId) ?? null : null;
+          return {
+            line,
+            product,
+            variant,
+            imageUrl: product?.image_url ? await getMarketplaceImageUrl(product.image_url) : null,
+            categoryName: product?.category_id ? categoryMap.get(product.category_id) ?? null : null,
+            hasVariants: !!product && (variantsByProduct.get(product.id)?.length ?? 0) > 0,
+          };
+        }));
+        if (active) { setLines(built); setLoading(false); }
+      } catch {
+        if (active) { setLines(items.map((line) => ({ line, product: null, variant: null, imageUrl: null, categoryName: null, hasVariants: false }))); setLoading(false); }
+      }
+    };
+    void load(true);
+    const refreshOnFocus = () => { if (document.visibilityState === "visible") void load(false); };
+    window.addEventListener("focus", refreshOnFocus);
+    return () => { active = false; window.removeEventListener("focus", refreshOnFocus); };
   }, [items]);
 
   return { lines, loading };
@@ -121,37 +130,55 @@ const StoreHome = () => {
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [banners, setBanners] = useState<Array<{ id: string; title: string; subtitle: string; image: string | null; buttonText: string; buttonUrl: string }>>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      supabase.from("marketplace_products").select("*").eq("status", "published").order("featured", { ascending: false }).order("created_at", { ascending: false }).limit(100),
-      supabase.from("marketplace_categories").select("*").eq("is_active", true).order("name"),
-      readSettings(),
-      supabase.from("marketplace_banners").select("*").eq("is_active", true).order("sort_order").order("created_at", { ascending: false }),
-    ]).then(async ([productResult, categoryResult, storeSettings, bannerResult]) => {
-      if (!active) return;
-      if (productResult.error || categoryResult.error || bannerResult.error) toast.error("Some storefront items could not be loaded");
-      const loadedProducts = productResult.data ?? [];
-      const productIds = loadedProducts.map((product) => product.id);
-      const [variantResult, bannerImages] = await Promise.all([
-        productIds.length ? supabase.from("marketplace_product_variants").select("*").in("product_id", productIds).order("sort_order") : Promise.resolve({ data: [], error: null }),
-        Promise.all((bannerResult.data ?? []).map(async (banner) => ({ id: banner.id, title: banner.title, subtitle: banner.subtitle, image: banner.image_url ? await getMarketplaceImageUrl(banner.image_url) : null, buttonText: banner.button_text, buttonUrl: banner.button_url }))),
-      ]);
-      const categoryMap = new Map((categoryResult.data ?? []).map((category) => [category.id, category.name]));
-      const variantsByProduct = new Map<string, MarketplaceVariant[]>();
-      for (const variant of variantResult.data ?? []) variantsByProduct.set(variant.product_id, [...(variantsByProduct.get(variant.product_id) ?? []), variant]);
-      const hydrated = await Promise.all(loadedProducts.map(async (product) => ({
-        ...product,
-        imageSigned: product.image_url ? await getMarketplaceImageUrl(product.image_url) : null,
-        variants: variantsByProduct.get(product.id) ?? [],
-        categoryName: product.category_id ? categoryMap.get(product.category_id) ?? null : null,
-      })));
-      if (active) { setProducts(hydrated); setCategories(categoryResult.data ?? []); setSettings(storeSettings); setBanners(bannerImages); setLoading(false); }
-    }).catch(() => { if (active) { setLoading(false); toast.error("The marketplace could not be loaded"); } });
-    return () => { active = false; };
+    const load = async (showLoading: boolean) => {
+      if (showLoading) setLoading(true);
+      setLoadError(null);
+      try {
+        const [productResult, categoryResult, storeSettings, bannerResult] = await Promise.all([
+          supabase.from("marketplace_products").select("*").eq("status", "published").order("featured", { ascending: false }).order("created_at", { ascending: false }).limit(100),
+          supabase.from("marketplace_categories").select("*").eq("is_active", true).order("name"),
+          readSettings(),
+          supabase.from("marketplace_banners").select("*").eq("is_active", true).order("sort_order").order("created_at", { ascending: false }),
+        ]);
+        if (!active) return;
+        const failed = productResult.error ?? categoryResult.error ?? bannerResult.error;
+        if (failed) throw failed;
+        const loadedProducts = (productResult.data ?? []).filter(isPublicMarketplaceProduct);
+        const productIds = loadedProducts.map((product) => product.id);
+        const [variantResult, bannerImages] = await Promise.all([
+          productIds.length ? supabase.from("marketplace_product_variants").select("*").in("product_id", productIds).order("sort_order") : Promise.resolve({ data: [], error: null }),
+          Promise.all((bannerResult.data ?? []).map(async (banner) => ({ id: banner.id, title: banner.title, subtitle: banner.subtitle, image: banner.image_url ? await getMarketplaceImageUrl(banner.image_url) : null, buttonText: banner.button_text, buttonUrl: banner.button_url }))),
+        ]);
+        if (!active) return;
+        if (variantResult.error) throw variantResult.error;
+        const categoryMap = new Map((categoryResult.data ?? []).map((category) => [category.id, category.name]));
+        const variantsByProduct = new Map<string, MarketplaceVariant[]>();
+        for (const variant of variantResult.data ?? []) variantsByProduct.set(variant.product_id, [...(variantsByProduct.get(variant.product_id) ?? []), variant]);
+        const hydrated = await Promise.all(loadedProducts.map(async (product) => ({
+          ...product,
+          imageSigned: product.image_url ? await getMarketplaceImageUrl(product.image_url) : null,
+          variants: variantsByProduct.get(product.id) ?? [],
+          categoryName: product.category_id ? categoryMap.get(product.category_id) ?? null : null,
+        })));
+        if (active) { setProducts(hydrated); setCategories(categoryResult.data ?? []); setSettings(storeSettings); setBanners(bannerImages); setLoading(false); }
+      } catch (error) {
+        if (!active) return;
+        const message = error && typeof error === "object" && "message" in error && typeof error.message === "string" ? error.message : "The marketplace could not be loaded";
+        setLoadError(message);
+        setLoading(false);
+        toast.error(message);
+      }
+    };
+    void load(true);
+    const refreshOnFocus = () => { if (document.visibilityState === "visible") void load(false); };
+    window.addEventListener("focus", refreshOnFocus);
+    return () => { active = false; window.removeEventListener("focus", refreshOnFocus); };
   }, []);
 
   const visibleProducts = useMemo(() => products.filter((product) => {
@@ -179,7 +206,7 @@ const StoreHome = () => {
       <section className="space-y-5 pt-7 sm:pt-9">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-semibold uppercase text-accent">The collection</p><h2 className="mt-1 font-display text-2xl font-bold">Explore digital essentials</h2></div><div className="relative w-full sm:max-w-xs"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products" className="pl-9" /></div></div>
         <div className="flex gap-2 overflow-x-auto pb-2">{[{ id: "all", name: "All products" }, ...categories].map((category) => <Button key={category.id} type="button" variant={categoryFilter === category.id ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setCategoryFilter(category.id)}>{category.name}</Button>)}</div>
-        {loading ? <div className="flex justify-center py-16"><LoaderCircle className="h-7 w-7 animate-spin text-accent" /></div> : visibleProducts.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{visibleProducts.map((product) => <ProductCard key={product.id} product={product} onOpen={() => navigate(`/marketplace/product/${product.slug}`)} onAdd={() => { addItem(product.id); toast.success("Added to your cart"); }} />)}</div> : <div className="border-y border-border py-16 text-center"><p className="font-display text-lg font-semibold">No products to show yet</p><p className="mt-2 text-sm text-muted-foreground">Try another search or check back when new products are published.</p></div>}
+        {loading ? <div className="flex justify-center py-16"><LoaderCircle className="h-7 w-7 animate-spin text-accent" /></div> : loadError ? <div className="border-y border-border py-16 text-center"><p className="font-display text-lg font-semibold">The marketplace could not be loaded</p><p className="mt-2 text-sm text-muted-foreground">{loadError}</p><Button type="button" className="mt-4" onClick={() => window.location.reload()}>Reload marketplace</Button></div> : visibleProducts.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{visibleProducts.map((product) => <ProductCard key={product.id} product={product} onOpen={() => navigate(`/marketplace/product/${product.slug}`)} onAdd={() => { addItem(product.id); toast.success("Added to your cart"); }} />)}</div> : <div className="border-y border-border py-16 text-center"><p className="font-display text-lg font-semibold">No products to show yet</p><p className="mt-2 text-sm text-muted-foreground">Try another search or check back when new products are published.</p></div>}
       </section>
 
       <section className="mt-10 grid gap-4 border-t border-border pt-6 sm:grid-cols-3">{[{ title: "Secure checkout", text: "Prices and stock are confirmed when your order is placed." }, { title: "Payment review", text: "Manual payments are checked before digital items are released." }, { title: "Order history", text: "Track your purchases and view delivered items in your account." }].map((item) => <div key={item.title} className="border-l border-accent/40 pl-3"><h3 className="text-sm font-semibold">{item.title}</h3><p className="mt-1 text-xs text-muted-foreground">{item.text}</p></div>)}</section>
@@ -205,7 +232,7 @@ const ProductDetail = () => {
     const load = async () => {
       const { data: productData, error } = await supabase.from("marketplace_products").select("*").eq("slug", slug).eq("status", "published").maybeSingle();
       if (!active) return;
-      if (error || !productData) { setLoading(false); return; }
+      if (error || !productData) { setProduct(null); setVariants([]); setLoading(false); return; }
       const [variantResult, categoryResult, heroImage, galleryImages, safeDescription] = await Promise.all([
         supabase.from("marketplace_product_variants").select("*").eq("product_id", productData.id).order("sort_order"),
         productData.category_id ? supabase.from("marketplace_categories").select("name").eq("id", productData.category_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
@@ -225,7 +252,9 @@ const ProductDetail = () => {
       setLoading(false);
     };
     void load();
-    return () => { active = false; };
+    const refreshOnFocus = () => { if (document.visibilityState === "visible") void load(); };
+    window.addEventListener("focus", refreshOnFocus);
+    return () => { active = false; window.removeEventListener("focus", refreshOnFocus); };
   }, [slug]);
 
   if (loading) return <StoreLayout><div className="flex justify-center py-20"><LoaderCircle className="h-7 w-7 animate-spin text-accent" /></div></StoreLayout>;
@@ -253,6 +282,7 @@ const ProductDetail = () => {
         <div className="flex flex-wrap items-baseline gap-3 border-y border-border py-4"><span className="font-display text-3xl font-bold">{formatInr(price)}</span>{(selectedVariant?.compare_at_price ?? product.compare_at_price) !== null && <span className="text-sm text-muted-foreground line-through">{formatInr((selectedVariant?.compare_at_price ?? product.compare_at_price) ?? 0)}</span>}<span className={`text-xs ${available ? "text-accent" : "text-destructive"}`}>{available ? stock === null ? "Available" : `${stock} in stock` : "Out of stock"}</span></div>
         {variants.length > 0 && <div><Label>Choose an option</Label><div className="mt-2 grid gap-2 sm:grid-cols-2">{variants.map((variant) => <Button key={variant.id} type="button" variant={selectedVariantId === variant.id ? "secondary" : "outline"} className="h-auto justify-between py-3 text-left" disabled={!isInStock(variant.stock_quantity)} onClick={() => setSelectedVariantId(variant.id)}><span><span className="block font-medium">{variant.name}</span><span className="mt-1 block text-xs text-muted-foreground">{variant.validity_days !== null ? `${variant.validity_days} days` : "No fixed expiry"}</span></span><span>{formatInr(variant.price)}</span></Button>)}</div></div>}
         {(selectedVariant?.validity_days ?? product.validity_days) !== null && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Clock3 className="h-4 w-4 text-accent" />Validity: {(selectedVariant?.validity_days ?? product.validity_days) ?? 0} days</div>}
+        {product.warranty_details && <div className="flex items-start gap-2 text-sm text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" /><span>Warranty: {product.warranty_details}</span></div>}
         <div className="flex flex-col gap-2 sm:flex-row"><Button type="button" size="lg" disabled={!available} onClick={add} className="flex-1"><ShoppingBag className="h-4 w-4" />Add to cart</Button><Button type="button" size="lg" variant="outline" onClick={() => { add(); navigate("/marketplace/cart"); }} disabled={!available}>Buy now<ArrowRight className="h-4 w-4" /></Button></div>
         <div className="flex flex-wrap gap-4 border-y border-border py-3 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-accent" />Payment reviewed</span><span className="inline-flex items-center gap-1.5"><PackageCheck className="h-4 w-4 text-accent" />Digital delivery</span></div>
         <section><h2 className="font-display text-lg font-bold">Product details</h2><div className="mt-3 space-y-3 text-sm [&_a]:text-accent [&_blockquote]:border-l-2 [&_blockquote]:border-accent [&_blockquote]:pl-3 [&_h2]:font-display [&_h2]:text-lg [&_h3]:font-display [&_h3]:text-base [&_img]:my-3 [&_img]:max-h-96 [&_img]:rounded-sm [&_img]:object-contain [&_li]:ml-5 [&_ol]:list-decimal [&_p]:text-muted-foreground [&_ul]:list-disc" dangerouslySetInnerHTML={{ __html: description }} /></section>

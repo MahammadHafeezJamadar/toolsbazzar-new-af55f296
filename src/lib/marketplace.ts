@@ -19,6 +19,7 @@ export const productInputSchema = z.object({
   category_id: z.string().uuid().nullable(),
   short_description: z.string().trim().max(500),
   description_html: z.string().max(50000),
+  warranty_details: z.string().trim().max(2000).nullable(),
   price: z.number().finite().min(0).max(999999999),
   compare_at_price: z.number().finite().min(0).max(999999999).nullable(),
   validity_days: z.number().int().min(0).max(36500).nullable(),
@@ -117,3 +118,5 @@ export const formatInr = (amount: number): string => new Intl.NumberFormat("en-I
 }).format(amount);
 
 export const isInStock = (stockQuantity: number | null): boolean => stockQuantity === null || stockQuantity > 0;
+
+export const isPublicMarketplaceProduct = (product: Pick<MarketplaceProduct, "status">): boolean => product.status === "published";

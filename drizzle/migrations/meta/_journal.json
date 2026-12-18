@@ -92,6 +92,20 @@
       "when": 1797060991516,
       "tag": "0012_marketplace_image_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797577152465,
+      "tag": "0013_marketplace_product_warranty_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797577242727,
+      "tag": "0014_save_marketplace_products_atomically",
+      "breakpoints": true
     }
   ]
 }

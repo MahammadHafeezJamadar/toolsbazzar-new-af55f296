@@ -1,0 +1,1 @@
+ALTER TABLE public.marketplace_products ADD COLUMN warranty_details text;

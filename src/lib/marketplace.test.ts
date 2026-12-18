@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isInStock, productInputSchema, sanitizeProductDescription, slugify, variantInputSchema } from "./marketplace";
+import { isInStock, isPublicMarketplaceProduct, productInputSchema, sanitizeProductDescription, slugify, variantInputSchema } from "./marketplace";
 
 describe("marketplace input rules", () => {
   it("converts product names to stable lowercase slugs", () => {
@@ -14,6 +14,7 @@ describe("marketplace input rules", () => {
       category_id: null,
       short_description: "",
       description_html: "<p>Access</p>",
+      warranty_details: null,
       price: -1,
       compare_at_price: null,
       validity_days: null,
@@ -31,6 +32,37 @@ describe("marketplace input rules", () => {
   it("treats null stock as unlimited and zero stock as unavailable", () => {
     expect(isInStock(null)).toBe(true);
     expect(isInStock(0)).toBe(false);
+  });
+
+  it("shows only published products on the public storefront", () => {
+    expect(isPublicMarketplaceProduct({ status: "published" })).toBe(true);
+    expect(isPublicMarketplaceProduct({ status: "draft" })).toBe(false);
+    expect(isPublicMarketplaceProduct({ status: "archived" })).toBe(false);
+  });
+
+  it("accepts bounded optional warranty details", () => {
+    const warranty = "One-year warranty";
+    const product = {
+      name: "Premium Access",
+      slug: "premium-access",
+      sku: null,
+      category_id: null,
+      short_description: "",
+      description_html: "<p>Access</p>",
+      warranty_details: warranty,
+      price: 200,
+      compare_at_price: null,
+      validity_days: null,
+      stock_quantity: null,
+      image_url: null,
+      gallery_urls: [],
+      tags: [],
+      status: "published",
+      featured: false,
+    };
+
+    expect(productInputSchema.safeParse(product).success).toBe(true);
+    expect(productInputSchema.safeParse({ ...product, warranty_details: "w".repeat(2001) }).success).toBe(false);
   });
 
   it("keeps basic formatting but strips scripts and inline event handlers", () => {

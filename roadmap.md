@@ -11,4 +11,5 @@
 - [x] Build the customer marketplace, product pages, cart, checkout, order history, and digital delivery views.
 - [x] Add order/customer management, coupons, banners, editable storefront settings, and the requested About page.
 - [x] Run focused tests and verify authorized admin screens, public storefront, mobile fit, and preserved Admin/Finance paths; do not publish.
-- [ ] Verify a purchase through final delivery — blocked because temporary test-account creation was denied and the live marketplace has no published products.
+- [ ] Verify product save, publish, edit, and hide with one disposable live listing — waiting for user approval; do not alter existing listings.
+- [ ] Verify final order delivery — waiting for permission to create temporary customer/order data; keep existing records untouched.
