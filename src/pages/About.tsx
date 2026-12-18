@@ -2,7 +2,6 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight, CalendarDays, HeartHandshake, PackageCheck, Sparkles, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import StoreHeader from "@/components/marketplace/StoreHeader";
-import { StoreCartProvider } from "@/components/marketplace/StoreCartProvider";
 
 const AboutContent = () => {
   const navigate = useNavigate();
@@ -31,6 +30,6 @@ const AboutContent = () => {
   );
 };
 
-const About = () => <StoreCartProvider><AboutContent /></StoreCartProvider>;
+const About = () => <AboutContent />;
 
 export default About;

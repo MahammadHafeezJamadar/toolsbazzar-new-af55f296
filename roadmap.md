@@ -13,3 +13,8 @@
 - [x] Run focused tests and verify authorized admin screens, public storefront, mobile fit, and preserved Admin/Finance paths; do not publish.
 - [ ] Verify product save, publish, edit, and hide with isolated temporary data — waiting for a safe test database; preview and published app share the same database, so do not add a live listing.
 - [ ] Verify final order delivery with isolated temporary data — waiting for a safe test database; do not create production orders or alter existing records.
+- [x] Add customer UPI payment submission, private proof uploads, unique transaction references, and explicit admin approval/rejection without creating finance records.
+- [x] Add persistent Super Admin payment/QR settings, private review notes, and homepage achievement settings.
+- [x] Redesign the customer homepage, navigation, product sections, and footer using only live published products and active categories.
+- [x] Verify payment settings and public storefront in the browser, run focused tests and type/build checks, and preserve the existing unpaid order.
+- [ ] Verify live checkout submission, admin payment review, QR upload/display, and delivery only after an isolated test database is available; preview and published app share one database.

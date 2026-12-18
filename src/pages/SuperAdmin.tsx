@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import ProductsManagement, { CategoriesManagement } from "@/components/marketplace/ProductsManagement";
 import { CustomersManagement, OrdersManagement } from "@/components/marketplace/OrdersCustomersManagement";
 import StorefrontControls from "@/components/marketplace/StorefrontControls";
+import PaymentSettingsManagement from "@/components/marketplace/PaymentSettingsManagement";
 import { toast } from "sonner";
 
 const navigation = [
@@ -13,6 +14,7 @@ const navigation = [
   { key: "products", label: "Products", icon: Package },
   { key: "categories", label: "Categories", icon: Tags },
   { key: "orders", label: "Orders & Payments", icon: ShoppingCart },
+  { key: "paymentSettings", label: "Payment Settings", icon: CreditCard },
   { key: "customers", label: "Customers", icon: Users },
   { key: "promotions", label: "Coupons & Banners", icon: BadgePercent },
   { key: "settings", label: "Store settings", icon: Settings2 },
@@ -159,6 +161,7 @@ const SuperAdmin = () => {
           {activeTab === "products" && <ProductsManagement />}
           {activeTab === "categories" && <CategoriesManagement />}
           {activeTab === "orders" && <OrdersManagement />}
+          {activeTab === "paymentSettings" && <PaymentSettingsManagement />}
           {activeTab === "customers" && <CustomersManagement />}
           {activeTab === "promotions" && <StorefrontControls mode="promotions" />}
           {activeTab === "settings" && <StorefrontControls mode="settings" />}

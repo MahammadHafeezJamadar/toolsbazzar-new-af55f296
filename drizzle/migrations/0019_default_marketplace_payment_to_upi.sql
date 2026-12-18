@@ -1,0 +1,1 @@
+ALTER TABLE public.marketplace_orders ALTER COLUMN payment_method SET DEFAULT 'upi';

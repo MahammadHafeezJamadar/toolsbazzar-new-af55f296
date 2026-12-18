@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, LoaderCircle, Pencil, Plus, Save, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -153,6 +154,7 @@ const BannerForm = () => {
 };
 
 const StoreSettings = () => {
+  const queryClient = useQueryClient();
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const fields = [
@@ -161,7 +163,14 @@ const StoreSettings = () => {
     { key: "home_subtitle", label: "Storefront introduction", placeholder: "AI tools, OTT subscriptions, premium software and more." },
     { key: "store_tagline", label: "Tagline", placeholder: "More Than a Marketplace. Your Digital Growth Partner." },
     { key: "store_description", label: "Store description", placeholder: "Discover digital essentials selected for you." },
-    { key: "payment_instructions", label: "Manual payment instructions", placeholder: "Add the account or payment steps customers should follow." },
+    { key: "achievement_customers", label: "Trusted customer achievement", placeholder: "300+" },
+    { key: "achievement_products_sold", label: "Digital products sold achievement", placeholder: "1,500+" },
+    { key: "achievement_established", label: "Established date", placeholder: "March 23, 2026" },
+    { key: "achievement_support", label: "Customer support achievement", placeholder: "Dedicated Customer Support" },
+    { key: "social_instagram_url", label: "Instagram URL (optional)", placeholder: "https://..." },
+    { key: "social_facebook_url", label: "Facebook URL (optional)", placeholder: "https://..." },
+    { key: "social_youtube_url", label: "YouTube URL (optional)", placeholder: "https://..." },
+    { key: "social_telegram_url", label: "Telegram URL (optional)", placeholder: "https://..." },
   ];
 
   useEffect(() => {
@@ -172,21 +181,29 @@ const StoreSettings = () => {
   }, []);
 
   const save = async () => {
+    const invalidSocialUrl = fields.find(({ key }) => key.startsWith("social_") && settings[key]?.trim() && !/^https:\/\//i.test(settings[key].trim()));
+    if (invalidSocialUrl) { toast.error(`${invalidSocialUrl.label} must begin with https://`); return; }
     setSaving(true);
     const { data: { session } } = await supabase.auth.getSession();
     const rows = fields.map(({ key }) => ({ key, value: JSON.stringify(settings[key] ?? ""), is_public: true, updated_by: session?.user.id, updated_at: new Date().toISOString() }));
     const { error } = await supabase.from("marketplace_storefront_settings").upsert(rows, { onConflict: "key" });
     setSaving(false);
     if (error) toast.error(error.message);
-    else toast.success("Storefront settings saved");
+    else {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["storefront-home-data"] }),
+        queryClient.invalidateQueries({ queryKey: ["storefront-public-settings"] }),
+      ]);
+      toast.success("Storefront settings saved");
+    }
   };
 
-  return <section className="max-w-3xl space-y-5"><div><h2 className="font-display text-xl font-bold">Storefront settings</h2><p className="mt-1 text-sm text-muted-foreground">These public settings control the marketplace heading and payment instructions shown to customers.</p></div><div className="space-y-4">{fields.map((field) => <div key={field.key}><Label htmlFor={`setting-${field.key}`}>{field.label}</Label>{field.key === "payment_instructions" || field.key === "home_subtitle" || field.key === "store_description" ? <Textarea id={`setting-${field.key}`} value={settings[field.key] ?? ""} onChange={(event) => setSettings((current) => ({ ...current, [field.key]: event.target.value }))} maxLength={1000} placeholder={field.placeholder} className="mt-1 min-h-24" /> : <Input id={`setting-${field.key}`} value={settings[field.key] ?? ""} onChange={(event) => setSettings((current) => ({ ...current, [field.key]: event.target.value }))} maxLength={200} placeholder={field.placeholder} className="mt-1" />}</div>)}</div><Button type="button" onClick={() => void save()} disabled={saving}>{saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save settings</Button></section>;
+  return <section className="max-w-3xl space-y-5"><div><h2 className="font-display text-xl font-bold">Storefront settings</h2><p className="mt-1 text-sm text-muted-foreground">Edit homepage copy, owner-provided achievements, and optional social links. Unconfigured social links stay hidden.</p></div><div className="space-y-4">{fields.map((field) => <div key={field.key}><Label htmlFor={`setting-${field.key}`}>{field.label}</Label>{field.key === "home_subtitle" || field.key === "store_description" ? <Textarea id={`setting-${field.key}`} value={settings[field.key] ?? ""} onChange={(event) => setSettings((current) => ({ ...current, [field.key]: event.target.value }))} maxLength={1000} placeholder={field.placeholder} className="mt-1 min-h-24" /> : <Input id={`setting-${field.key}`} value={settings[field.key] ?? ""} onChange={(event) => setSettings((current) => ({ ...current, [field.key]: event.target.value }))} maxLength={200} placeholder={field.placeholder} className="mt-1" />}</div>)}</div><Button type="button" onClick={() => void save()} disabled={saving}>{saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save settings</Button></section>;
 };
 
 const StorefrontControls = ({ mode }: { mode: "promotions" | "settings" }) => (
   <section className="space-y-6">
-    <div><h2 className="font-display text-xl font-bold">{mode === "promotions" ? "Offers and banners" : "Storefront settings"}</h2><p className="mt-1 text-sm text-muted-foreground">{mode === "promotions" ? "Manage checkout coupons and customer-facing banners." : "Edit the public marketplace wording and manual payment instructions."}</p></div>
+    <div><h2 className="font-display text-xl font-bold">{mode === "promotions" ? "Offers and banners" : "Storefront settings"}</h2><p className="mt-1 text-sm text-muted-foreground">{mode === "promotions" ? "Manage checkout coupons and customer-facing banners." : "Edit homepage copy, owner-provided achievements, and optional social links."}</p></div>
     {mode === "promotions" ? <div className="space-y-8"><div><h3 className="mb-3 text-sm font-semibold">Coupons</h3><CouponForm /></div><div><h3 className="mb-3 text-sm font-semibold">Banners</h3><BannerForm /></div></div> : <StoreSettings />}
   </section>
 );

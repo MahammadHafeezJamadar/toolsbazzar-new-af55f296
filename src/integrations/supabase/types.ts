@@ -470,7 +470,9 @@ export type Database = {
           order_number: string
           payment_method: string
           payment_reference: string | null
+          payment_screenshot_path: string | null
           payment_status: string
+          payment_submitted_at: string | null
           status: string
           subtotal: number
           total: number
@@ -490,7 +492,9 @@ export type Database = {
           order_number?: string
           payment_method?: string
           payment_reference?: string | null
+          payment_screenshot_path?: string | null
           payment_status?: string
+          payment_submitted_at?: string | null
           status?: string
           subtotal?: number
           total?: number
@@ -509,7 +513,9 @@ export type Database = {
           order_number?: string
           payment_method?: string
           payment_reference?: string | null
+          payment_screenshot_path?: string | null
           payment_status?: string
+          payment_submitted_at?: string | null
           status?: string
           subtotal?: number
           total?: number
@@ -517,6 +523,36 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      marketplace_payment_review_notes: {
+        Row: {
+          notes: string
+          order_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          notes?: string
+          order_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          notes?: string
+          order_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_payment_review_notes_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "marketplace_orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       marketplace_product_variants: {
         Row: {
@@ -1011,14 +1047,31 @@ export type Database = {
         Args: { p_new_id: string; p_old_id: string; p_user_id: string }
         Returns: undefined
       }
+      review_marketplace_payment: {
+        Args: {
+          p_decision: string
+          p_internal_notes?: string
+          p_order_id: string
+        }
+        Returns: boolean
+      }
       save_marketplace_product: {
         Args: { p_product: Json; p_product_id: string; p_variants: Json }
         Returns: string
       }
-      submit_marketplace_payment_reference: {
-        Args: { p_order_id: string; p_reference: string }
-        Returns: boolean
-      }
+      submit_marketplace_payment_reference:
+        | {
+            Args: { p_order_id: string; p_reference: string }
+            Returns: boolean
+          }
+        | {
+            Args: {
+              p_order_id: string
+              p_reference: string
+              p_screenshot_path: string
+            }
+            Returns: boolean
+          }
       update_marketplace_order: {
         Args: {
           p_order_id: string

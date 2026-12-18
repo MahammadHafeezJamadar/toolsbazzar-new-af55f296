@@ -1,16 +1,20 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { Route, Routes, useNavigate, useParams } from "react-router-dom";
-import { ArrowRight, Check, ChevronLeft, CircleCheck, Clock3, Heart, ImageIcon, LoaderCircle, Minus, PackageCheck, Plus, Search, Send, ShieldCheck, ShoppingBag, Trash2 } from "lucide-react";
+import { Route, Routes, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ArrowRight, Check, ChevronLeft, CircleCheck, Clock3, Heart, ImageIcon, LoaderCircle, Minus, PackageCheck, Plus, Search, ShieldCheck, ShoppingBag, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { formatInr, getMarketplaceImageUrl, isInStock, isPublicMarketplaceProduct, resolveProductDescription, type MarketplaceCategory, type MarketplaceDelivery, type MarketplaceOrder, type MarketplaceOrderItem, type MarketplaceProduct, type MarketplaceVariant } from "@/lib/marketplace";
+import { formatInr, getMarketplaceImageUrl, isInStock, isPublicMarketplaceProduct, resolveProductDescription, slugify, type MarketplaceCategory, type MarketplaceDelivery, type MarketplaceOrder, type MarketplaceOrderItem, type MarketplaceProduct, type MarketplaceVariant } from "@/lib/marketplace";
 import StoreHeader from "@/components/marketplace/StoreHeader";
-import { StoreCartProvider, useStoreCart, type StoreCartLine } from "@/components/marketplace/StoreCartProvider";
+import StoreFooter from "@/components/marketplace/StoreFooter";
+import MarketplacePaymentSubmission from "@/components/marketplace/MarketplacePaymentSubmission";
+import { useStoreCart, type StoreCartLine } from "@/components/marketplace/StoreCartProvider";
 import { toast } from "sonner";
 import type { Json } from "@/integrations/supabase/types";
+import { getStorefrontBadges, isValidMarketplaceDeal, type StorefrontProduct } from "@/lib/storefront";
+import { getMarketplacePaymentStatusLabel } from "@/lib/marketplace-payment";
 
 type ProductCardData = MarketplaceProduct & { imageSigned: string | null; variants: MarketplaceVariant[]; categoryName: string | null };
 type CartDisplayLine = { line: StoreCartLine; product: MarketplaceProduct | null; variant: MarketplaceVariant | null; imageUrl: string | null; categoryName: string | null; hasVariants: boolean };
@@ -92,35 +96,40 @@ const useCartDisplay = (items: StoreCartLine[]) => {
 };
 
 const StoreLayout = ({ children }: { children: ReactNode }) => (
-  <div className="min-h-screen bg-background pb-20 text-foreground md:pb-0">
+  <div className="storefront-theme min-h-screen bg-background pb-20 text-foreground md:pb-0">
     <StoreHeader />
     <main className="mx-auto min-h-[calc(100vh-9rem)] max-w-7xl px-4 py-6 sm:px-6 sm:py-9">{children}</main>
-    <footer className="border-t border-border"><div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6"><span>ToolsBazzar · Digital essentials, thoughtfully delivered.</span><Button type="button" variant="link" className="h-auto w-fit p-0 text-accent" onClick={() => { window.location.href = "/about"; }}>About ToolsBazzar</Button></div></footer>
+    <StoreFooter />
   </div>
 );
 
-const ProductCard = ({ product, onOpen, onAdd }: { product: ProductCardData; onOpen: () => void; onAdd: () => void }) => {
+const ProductCard = ({ product, onOpen, onAdd, onBuy }: { product: ProductCardData; onOpen: () => void; onAdd: () => void; onBuy: () => void }) => {
   const startingVariant = product.variants.reduce<MarketplaceVariant | null>((lowest, variant) => !lowest || variant.price < lowest.price ? variant : lowest, null);
   const optionPrice = startingVariant?.price ?? product.price;
   const compareAtPrice = startingVariant?.compare_at_price ?? product.compare_at_price;
-  const discounted = compareAtPrice !== null && compareAtPrice > optionPrice;
-  const stockCount = product.variants.length ? product.variants.reduce((total, variant) => total + (variant.stock_quantity ?? 1), 0) : product.stock_quantity;
+  const discounted = isValidMarketplaceDeal(optionPrice, compareAtPrice);
+  const stockCount = product.variants.length ? product.variants.some((variant) => variant.stock_quantity === null) ? null : product.variants.reduce((total, variant) => total + (variant.stock_quantity ?? 0), 0) : product.stock_quantity;
   const available = product.variants.length ? product.variants.some((variant) => isInStock(variant.stock_quantity)) : isInStock(product.stock_quantity);
+  const badges = getStorefrontBadges(product as StorefrontProduct).slice(0, 3);
+  const validity = startingVariant?.validity_days ?? product.validity_days;
+  const discount = discounted ? Math.round((1 - optionPrice / (compareAtPrice ?? optionPrice)) * 100) : 0;
   return (
-    <article className="group overflow-hidden rounded-md border border-border bg-card/60 transition-colors hover:border-accent/40">
+    <article className="store-product-card group overflow-hidden rounded-2xl border border-border bg-card/70 transition-colors hover:border-primary/40">
       <button type="button" className="block w-full text-left" onClick={onOpen} aria-label={`View ${product.name}`}>
-        <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-          {product.imageSigned ? <img src={product.imageSigned} alt={product.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.025]" /> : <div className="flex h-full items-center justify-center"><ImageIcon className="h-8 w-8 text-muted-foreground" /></div>}
-          <span className="absolute left-3 top-3 rounded-sm border border-border bg-background/90 px-2 py-1 text-[10px] font-semibold uppercase">{product.categoryName || "Digital"}</span>
-          {!available && <span className="absolute bottom-3 left-3 rounded-sm bg-background px-2 py-1 text-xs text-muted-foreground">Out of stock</span>}
+        <div className="relative aspect-[1.24] overflow-hidden bg-muted/50">
+          {product.imageSigned ? <img src={product.imageSigned} alt={product.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.035]" /> : <div className="flex h-full flex-col items-center justify-center gap-2 text-primary"><ImageIcon className="h-8 w-8" /><span className="text-xs font-semibold uppercase tracking-wide">Digital product</span></div>}
+          <div className="absolute inset-x-3 top-3 flex flex-wrap gap-1.5">{badges.map((badge) => <span key={badge} className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold backdrop-blur-md ${badge === "Out of Stock" ? "border-destructive/30 bg-background/85 text-destructive" : "border-border/70 bg-background/85 text-foreground"}`}>{badge}</span>)}</div>
+          {product.categoryName && <span className="absolute bottom-3 left-3 rounded-full border border-border/70 bg-background/85 px-2.5 py-1 text-[10px] font-medium backdrop-blur-md">{product.categoryName}</span>}
         </div>
         <div className="space-y-2 p-4">
           <h2 className="line-clamp-1 font-display text-base font-semibold">{product.name}</h2>
-          <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">{product.short_description || "Digital access delivered after payment review."}</p>
-          <div className="flex items-end justify-between gap-2"><div className="flex flex-wrap items-baseline gap-2"><p className="font-display text-lg font-bold">{product.variants.length ? `From ${formatInr(optionPrice)}` : formatInr(product.price)}</p>{discounted && <span className="text-sm text-muted-foreground line-through">{formatInr(compareAtPrice)}</span>}</div><span className="text-xs text-muted-foreground">{product.variants.length ? `${product.variants.length} options` : stockCount === null ? "Available" : `${stockCount} left`}</span></div>
+          <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">{product.short_description || "See the product page for full details and delivery terms."}</p>
+          <div className="flex items-end justify-between gap-2"><div><p className="font-display text-lg font-bold">{product.variants.length ? `From ${formatInr(optionPrice)}` : formatInr(product.price)}</p>{discounted && <p className="text-xs text-muted-foreground"><span className="line-through">{formatInr(compareAtPrice ?? 0)}</span><span className="ml-2 font-semibold text-primary">{discount}% off</span></p>}</div><span className={`text-xs ${available ? "text-muted-foreground" : "text-destructive"}`}>{available ? product.variants.length ? `${product.variants.length} options` : stockCount === null ? "Available" : `${stockCount} left` : "Out of stock"}</span></div>
+          {validity !== null && <p className="text-xs text-muted-foreground">{validity} day{validity === 1 ? "" : "s"} validity</p>}
+          {product.warranty_details && <p className="line-clamp-1 text-xs text-muted-foreground" title={product.warranty_details}>Warranty: {product.warranty_details}</p>}
         </div>
       </button>
-      <div className="border-t border-border p-3"><Button type="button" variant="outline" className="w-full" disabled={!available || product.variants.length > 0} onClick={onAdd}><ShoppingBag className="h-4 w-4" />{product.variants.length ? "Choose an option" : "Add to cart"}</Button></div>
+      <div className="grid grid-cols-2 gap-2 border-t border-border p-3"><Button type="button" variant="outline" size="sm" disabled={!available} onClick={() => product.variants.length ? onOpen() : onAdd()}>{product.variants.length ? "Choose option" : "Add to cart"}</Button><Button type="button" size="sm" disabled={!available} onClick={() => product.variants.length ? onOpen() : onBuy()}>Buy now<ArrowRight className="h-3.5 w-3.5" /></Button></div>
     </article>
   );
 };
@@ -134,8 +143,14 @@ const StoreHome = () => {
   const [banners, setBanners] = useState<Array<{ id: string; title: string; subtitle: string; image: string | null; buttonText: string; buttonUrl: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = searchParams.get("search") ?? "";
+  const categoryFilter = searchParams.get("category") ?? "all";
+  const dealsOnly = searchParams.get("deals") === "true";
+  const featuredOnly = searchParams.get("featured") === "true";
+  const selectedTag = searchParams.get("tag")?.trim().toLowerCase().replace(/_/g, "-").replace(/ /g, "-") ?? "";
+  const setSearch = (value: string) => setSearchParams((current) => { const next = new URLSearchParams(current); if (value) next.set("search", value); else next.delete("search"); return next; });
+  const setCategoryFilter = (value: string) => setSearchParams((current) => { const next = new URLSearchParams(current); if (value === "all") next.delete("category"); else next.set("category", value); return next; });
 
   useEffect(() => {
     let active = true;
@@ -185,9 +200,16 @@ const StoreHome = () => {
   }, []);
 
   const visibleProducts = useMemo(() => products.filter((product) => {
-    const text = `${product.name} ${product.short_description} ${product.tags.join(" ")}`.toLowerCase();
-    return text.includes(search.toLowerCase()) && (categoryFilter === "all" || product.category_id === categoryFilter);
-  }), [products, search, categoryFilter]);
+    const text = `${product.name} ${product.short_description} ${product.tags.join(" ")} ${product.categoryName ?? ""}`.toLowerCase();
+    const categoryMatches = categoryFilter === "all" || product.category_id === categoryFilter || slugify(product.categoryName ?? "") === categoryFilter;
+    const variant = product.variants.reduce<MarketplaceVariant | null>((lowest, current) => !lowest || current.price < lowest.price ? current : lowest, null);
+    const dealMatches = !dealsOnly || isValidMarketplaceDeal(variant?.price ?? product.price, variant?.compare_at_price ?? product.compare_at_price);
+    const featuredMatches = !featuredOnly || product.featured || product.tags.some((tag) => tag.trim().toLowerCase() === "featured");
+    const tagMatches = !selectedTag || product.tags.some((tag) => tag.trim().toLowerCase().replace(/_/g, "-").replace(/ /g, "-") === selectedTag);
+    return text.includes(search.toLowerCase()) && categoryMatches && dealMatches && featuredMatches && tagMatches;
+  }), [products, search, categoryFilter, dealsOnly, featuredOnly, selectedTag]);
+
+  const orderedProducts = searchParams.get("sort") === "latest" ? [...visibleProducts].sort((a, b) => b.created_at.localeCompare(a.created_at)) : visibleProducts;
 
   return (
     <StoreLayout>
@@ -208,8 +230,8 @@ const StoreHome = () => {
 
       <section className="space-y-5 pt-7 sm:pt-9">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-semibold uppercase text-accent">The collection</p><h2 className="mt-1 font-display text-2xl font-bold">Explore digital essentials</h2></div><div className="relative w-full sm:max-w-xs"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products" className="pl-9" /></div></div>
-        <div className="flex gap-2 overflow-x-auto pb-2">{[{ id: "all", name: "All products" }, ...categories].map((category) => <Button key={category.id} type="button" variant={categoryFilter === category.id ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setCategoryFilter(category.id)}>{category.name}</Button>)}</div>
-        {loading ? <div className="flex justify-center py-16"><LoaderCircle className="h-7 w-7 animate-spin text-accent" /></div> : loadError ? <div className="border-y border-border py-16 text-center"><p className="font-display text-lg font-semibold">The marketplace could not be loaded</p><p className="mt-2 text-sm text-muted-foreground">{loadError}</p><Button type="button" className="mt-4" onClick={() => window.location.reload()}>Reload marketplace</Button></div> : visibleProducts.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{visibleProducts.map((product) => <ProductCard key={product.id} product={product} onOpen={() => navigate(`/marketplace/product/${product.slug}`)} onAdd={() => { addItem(product.id); toast.success("Added to your cart"); }} />)}</div> : <div className="border-y border-border py-16 text-center"><p className="font-display text-lg font-semibold">No products to show yet</p><p className="mt-2 text-sm text-muted-foreground">Try another search or check back when new products are published.</p></div>}
+        <div className="flex gap-2 overflow-x-auto pb-2">{[{ id: "all", name: "All products" }, ...categories].map((category) => { const categoryKey = category.id === "all" ? "all" : "slug" in category ? category.slug : category.id; return <Button key={category.id} type="button" variant={categoryFilter === categoryKey || categoryFilter === category.id ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setCategoryFilter(categoryKey)}>{category.name}</Button>; })}</div>
+        {loading ? <div className="flex justify-center py-16"><LoaderCircle className="h-7 w-7 animate-spin text-accent" /></div> : loadError ? <div className="border-y border-border py-16 text-center"><p className="font-display text-lg font-semibold">The marketplace could not be loaded</p><p className="mt-2 text-sm text-muted-foreground">{loadError}</p><Button type="button" className="mt-4" onClick={() => window.location.reload()}>Reload marketplace</Button></div> : orderedProducts.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{orderedProducts.map((product) => <ProductCard key={product.id} product={product} onOpen={() => navigate(`/marketplace/product/${product.slug}`)} onAdd={() => { addItem(product.id); toast.success("Added to your cart"); }} onBuy={() => { addItem(product.id); navigate("/marketplace/cart"); }} />)}</div> : <div className="border-y border-border py-16 text-center"><p className="font-display text-lg font-semibold">No products to show yet</p><p className="mt-2 text-sm text-muted-foreground">Try another search or check back when new products are published.</p></div>}
       </section>
 
       <section className="mt-10 grid gap-4 border-t border-border pt-6 sm:grid-cols-3">{[{ title: "Secure checkout", text: "Prices and stock are confirmed when your order is placed." }, { title: "Payment review", text: "Manual payments are checked before digital items are released." }, { title: "Order history", text: "Track your purchases and view delivered items in your account." }].map((item) => <div key={item.title} className="border-l border-accent/40 pl-3"><h3 className="text-sm font-semibold">{item.title}</h3><p className="mt-1 text-xs text-muted-foreground">{item.text}</p></div>)}</section>
@@ -328,12 +350,20 @@ const CartPage = () => {
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { items, clearCart } = useStoreCart();
   const { lines, loading } = useCartDisplay(items);
+  const orderId = searchParams.get("order");
   const [sessionEmail, setSessionEmail] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [settings, setSettings] = useState<Record<string, string>>({});
+  const [settingsLoading, setSettingsLoading] = useState(true);
+  const [confirmedOrder, setConfirmedOrder] = useState<MarketplaceOrder | null>(null);
+  const [confirmedItems, setConfirmedItems] = useState<MarketplaceOrderItem[]>([]);
+  const [orderLoading, setOrderLoading] = useState(false);
+  const [orderLoadError, setOrderLoadError] = useState<string | null>(null);
+  const [serverCalculatedTotal, setServerCalculatedTotal] = useState<number | null>(null);
   const [couponCode, setCouponCode] = useState("");
   const [couponDiscount, setCouponDiscount] = useState(0);
   const [couponApplied, setCouponApplied] = useState(false);
@@ -345,6 +375,7 @@ const CheckoutPage = () => {
       const [{ data: { session } }, settingsData] = await Promise.all([supabase.auth.getSession(), readSettings()]);
       if (!active) return;
       setSettings(settingsData);
+      setSettingsLoading(false);
       if (!session) return;
       setSessionEmail(session.user.email ?? "");
       const { data: profile } = await supabase.from("profiles").select("name,mobile_number").eq("id", session.user.id).maybeSingle();
@@ -353,6 +384,40 @@ const CheckoutPage = () => {
     void load();
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!orderId) {
+      setConfirmedOrder(null);
+      setConfirmedItems([]);
+      setOrderLoadError(null);
+      setOrderLoading(false);
+      return () => { active = false; };
+    }
+    const loadOrder = async () => {
+      setOrderLoading(true);
+      setOrderLoadError(null);
+      const { data: order, error: orderError } = await supabase.from("marketplace_orders").select("*").eq("id", orderId).maybeSingle();
+      if (!active) return;
+      if (orderError || !order) {
+        setOrderLoadError(orderError?.message ?? "This order could not be found in your account");
+        setOrderLoading(false);
+        return;
+      }
+      const { data: orderItems, error: itemsError } = await supabase.from("marketplace_order_items").select("*").eq("order_id", orderId).order("created_at");
+      if (!active) return;
+      if (itemsError) {
+        setOrderLoadError(itemsError.message);
+        setOrderLoading(false);
+        return;
+      }
+      setConfirmedOrder(order);
+      setConfirmedItems(orderItems ?? []);
+      setOrderLoading(false);
+    };
+    void loadOrder();
+    return () => { active = false; };
+  }, [orderId]);
 
   const subtotal = lines.reduce((sum, line) => line.product ? sum + (line.variant?.price ?? line.product.price) * line.line.quantity : sum, 0);
   const total = Math.max(0, subtotal - couponDiscount);
@@ -386,11 +451,19 @@ const CheckoutPage = () => {
     });
     setPlacing(false);
     if (error) { toast.error(error.message); return; }
-    const result = data as { order_number?: string } | null;
-    if (!result?.order_number) { toast.error("The order could not be confirmed"); return; }
+    const result = data as { id?: string; order_number?: string; total?: number } | null;
+    if (!result?.id || !result.order_number || !Number.isFinite(Number(result.total))) { toast.error("The order could not be confirmed with its server-calculated amount"); return; }
+    setServerCalculatedTotal(Number(result.total));
     clearCart();
-    navigate(`/marketplace/account?order=${encodeURIComponent(result.order_number)}`);
+    setSearchParams({ order: result.id });
   };
+
+  if (orderId) {
+    if (orderLoadError) return <StoreLayout><div role="alert" className="mx-auto max-w-2xl rounded-2xl border border-destructive/30 bg-card p-6 text-center"><h1 className="font-display text-xl font-bold">Order payment details could not be loaded</h1><p className="mt-2 text-sm text-muted-foreground">{orderLoadError}</p><Button type="button" className="mt-4" onClick={() => navigate("/marketplace/account")}>Open my orders</Button></div></StoreLayout>;
+    if (orderLoading || settingsLoading || !confirmedOrder) return <StoreLayout><div className="flex min-h-56 items-center justify-center"><LoaderCircle className="h-7 w-7 animate-spin text-accent" /></div></StoreLayout>;
+    const handlePaymentSubmitted = () => setConfirmedOrder((current) => current ? { ...current, status: "payment_review", payment_status: "pending_review" } : current);
+    return <StoreLayout><div className="mx-auto max-w-4xl space-y-5"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-accent">Order {confirmedOrder.order_number}</p><h1 className="mt-1 font-display text-2xl font-bold">Payment details</h1></div><Button type="button" variant="outline" onClick={() => navigate("/marketplace/account")}>My orders</Button></div><p className="text-sm text-muted-foreground">Server-confirmed payable amount: <span className="font-semibold text-foreground">{formatInr(serverCalculatedTotal ?? confirmedOrder.total)}</span></p><MarketplacePaymentSubmission order={confirmedOrder} items={confirmedItems} settings={settings} onSubmitted={handlePaymentSubmitted} /></div></StoreLayout>;
+  }
 
   if (!items.length && !loading) return <StoreLayout><div className="py-16 text-center"><p className="font-display text-xl font-bold">Your cart is empty</p><Button type="button" className="mt-4" onClick={() => navigate("/marketplace")}>Browse products</Button></div></StoreLayout>;
 
@@ -399,12 +472,12 @@ const CheckoutPage = () => {
     <form onSubmit={(event) => void placeOrder(event)} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <section className="space-y-5"><div><p className="text-xs font-semibold uppercase text-accent">Checkout</p><h1 className="mt-1 font-display text-2xl font-bold">Confirm your order</h1></div>
         {!sessionEmail ? <div className="rounded-md border border-border p-5"><p className="font-semibold">Sign in to complete your order</p><p className="mt-1 text-sm text-muted-foreground">Your purchase history and delivery details are saved to your account.</p><Button type="button" className="mt-4" onClick={() => navigate("/login")}>Sign in</Button></div> : <div className="grid gap-4 sm:grid-cols-2"><div><Label htmlFor="checkout-name">Name</Label><Input id="checkout-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required className="mt-1" /></div><div><Label htmlFor="checkout-email">Account email</Label><Input id="checkout-email" value={sessionEmail} readOnly className="mt-1" /></div><div className="sm:col-span-2"><Label htmlFor="checkout-phone">Phone (optional)</Label><Input id="checkout-phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={40} className="mt-1" /></div></div>}
-        <div className="border-y border-border py-4"><h2 className="font-semibold">Manual payment</h2><p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{settings.payment_instructions || "Payment instructions will be shared after your order is reviewed."}</p><p className="mt-2 text-xs text-muted-foreground">After placing your order, add your payment reference in your account. Digital items are released after payment review.</p></div>
+        <div className="rounded-xl border border-border bg-card/60 p-4"><h2 className="font-semibold">Manual UPI payment</h2><p className="mt-1 text-sm text-muted-foreground">Your order ID, confirmed INR amount, UPI payment details, transaction reference form and optional private screenshot upload appear after the order is placed.</p><p className="mt-2 text-xs text-muted-foreground">Payment stays pending verification until an administrator checks it independently.</p></div>
       </section>
       <aside className="h-fit space-y-4 border-t border-border pt-5 lg:sticky lg:top-24 lg:border-t-0 lg:pt-0"><h2 className="font-display text-lg font-bold">Summary</h2>{loading ? <LoaderCircle className="h-5 w-5 animate-spin text-accent" /> : lines.map(({ line, product, variant }) => <div key={`${line.productId}-${line.variantId ?? "base"}`} className="flex justify-between gap-3 text-sm"><span className="min-w-0 truncate text-muted-foreground">{product?.name ?? "Unavailable product"}{variant?.name ? ` · ${variant.name}` : ""} × {line.quantity}</span><span className="shrink-0">{formatInr((variant?.price ?? product?.price ?? 0) * line.quantity)}</span></div>)}
         <div className="flex gap-2 border-y border-border py-3"><Input value={couponCode} onChange={(event) => { setCouponCode(event.target.value); setCouponApplied(false); setCouponDiscount(0); }} placeholder="Coupon code" maxLength={32} /><Button type="button" variant="outline" onClick={() => void applyCoupon()}>Apply</Button></div>
-        <div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span>{formatInr(subtotal)}</span></div>{couponDiscount > 0 && <div className="flex justify-between text-sm"><span className="text-muted-foreground">Discount</span><span className="text-accent">−{formatInr(couponDiscount)}</span></div>}<div className="flex justify-between border-t border-border pt-3 font-semibold"><span>Total</span><span>{formatInr(total)}</span></div>
-        <Button type="submit" className="w-full" disabled={placing || loading || invalidLines || !sessionEmail}>{placing ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Place order</Button>
+        <div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span>{formatInr(subtotal)}</span></div>{couponDiscount > 0 && <div className="flex justify-between text-sm"><span className="text-muted-foreground">Discount</span><span className="text-accent">−{formatInr(couponDiscount)}</span></div>}<div className="flex justify-between border-t border-border pt-3 font-semibold"><span>Estimated total</span><span>{formatInr(total)}</span></div><p className="text-xs text-muted-foreground">The final amount is calculated by the server when your order is created.</p>
+        <Button type="submit" className="w-full" disabled={placing || loading || invalidLines || !sessionEmail}>{placing ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Create order &amp; show payment details</Button>
       </aside>
     </form>
   </StoreLayout>;
@@ -416,7 +489,6 @@ const CustomerAccount = () => {
   const [items, setItems] = useState<MarketplaceOrderItem[]>([]);
   const [deliveries, setDeliveries] = useState<MarketplaceDelivery[]>([]);
   const [settings, setSettings] = useState<Record<string, string>>({});
-  const [references, setReferences] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -457,29 +529,20 @@ const CustomerAccount = () => {
 
   useEffect(() => { void load(); }, []);
 
-  const submitReference = async (order: MarketplaceOrder) => {
-    const reference = references[order.id]?.trim() ?? "";
-    if (!reference || reference.length > 255) { toast.error("Enter a payment reference up to 255 characters"); return; }
-    const { data, error } = await supabase.rpc("submit_marketplace_payment_reference", { p_order_id: order.id, p_reference: reference });
-    if (error) toast.error(error.message);
-    else if (data !== true) toast.error("The database did not confirm your payment reference");
-    else { toast.success("Payment reference sent for review"); void load(); }
-  };
-
   if (loading) return <StoreLayout><div className="flex justify-center py-20"><LoaderCircle className="h-7 w-7 animate-spin text-accent" /></div></StoreLayout>;
   return <StoreLayout>
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase text-accent">Your account</p><h1 className="mt-1 font-display text-2xl font-bold">Orders and deliveries</h1></div><Button type="button" variant="outline" onClick={() => navigate("/marketplace")}>Continue shopping</Button></div>
     {loadError ? <div role="alert" className="border-y border-destructive/40 py-10 text-center"><p className="text-sm text-destructive">Your purchase history could not be loaded: {loadError}</p><Button type="button" className="mt-4" onClick={() => void load()}>Try again</Button></div> : orders.length ? <div className="space-y-4">{orders.map((order) => {
       const orderItems = items.filter((item) => item.order_id === order.id);
       const orderDeliveries = deliveries.filter((delivery) => delivery.order_id === order.id);
-      const needsPaymentReference = order.status === "awaiting_payment" || order.status === "payment_review";
+      const needsPaymentDetails = order.status === "awaiting_payment" || order.status === "payment_review";
       return <article key={order.id} className="rounded-md border border-border bg-card/50">
-        <header className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-display font-semibold">{order.order_number}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(order.created_at).toLocaleString("en-IN")}</p></div><div className="flex flex-wrap items-center gap-2"><span className="rounded-sm border border-border px-2 py-1 text-xs">{order.status.split("_").join(" ")}</span><span className="rounded-sm border border-border px-2 py-1 text-xs">Payment: {order.payment_status.split("_").join(" ")}</span><span className="font-semibold">{formatInr(order.total)}</span></div></header>
+        <header className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-display font-semibold">{order.order_number}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(order.created_at).toLocaleString("en-IN")}</p></div><div className="flex flex-wrap items-center gap-2"><span className="rounded-sm border border-border px-2 py-1 text-xs capitalize">{order.status.split("_").join(" ")}</span><span className="rounded-sm border border-primary/25 bg-primary/10 px-2 py-1 text-xs">Payment: {getMarketplacePaymentStatusLabel(order.payment_status)}</span><span className="font-semibold">{formatInr(order.total)}</span></div></header>
         <div className="space-y-3 p-4">{orderItems.map((item) => {
           const delivery = orderDeliveries.find((row) => row.order_item_id === item.id);
           return <div key={item.id} className="flex flex-col gap-3 border-b border-border pb-3 last:border-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between"><div><p className="font-medium">{item.product_name}{item.variant_name ? ` · ${item.variant_name}` : ""}</p><p className="mt-1 text-xs text-muted-foreground">Qty {item.quantity} · {formatInr(item.unit_price)}{item.validity_days !== null ? ` · ${item.validity_days} days` : ""}</p></div>{delivery && order.status === "delivered" && <div className="w-full rounded-sm border border-accent/30 bg-accent/5 p-3 sm:max-w-lg"><p className="mb-2 flex items-center gap-2 text-xs font-semibold text-accent"><CircleCheck className="h-4 w-4" />Digital delivery</p><p className="whitespace-pre-wrap break-words text-sm">{delivery.delivery_content}</p></div>}</div>;
         })}
-          {needsPaymentReference && <div className="grid gap-3 border-t border-border pt-3 md:grid-cols-[minmax(0,1fr)_auto]"><div><Label htmlFor={`payment-${order.id}`}>Payment reference</Label><Input id={`payment-${order.id}`} value={references[order.id] ?? order.payment_reference ?? ""} onChange={(event) => setReferences((current) => ({ ...current, [order.id]: event.target.value }))} maxLength={255} placeholder="Enter transaction ID or payment reference" className="mt-1" /><p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">{settings.payment_instructions}</p></div><Button type="button" variant="outline" className="self-end" onClick={() => void submitReference(order)}><Send className="h-4 w-4" />Send for review</Button></div>}
+          {needsPaymentDetails && <MarketplacePaymentSubmission order={order} items={orderItems} settings={settings} onSubmitted={() => { void load(); }} />}
         </div>
       </article>;
     })}</div> : <div className="border-y border-border py-16 text-center"><ShoppingBag className="mx-auto h-8 w-8 text-muted-foreground" /><p className="mt-3 font-semibold">No purchases yet</p><p className="mt-1 text-sm text-muted-foreground">Your marketplace orders will appear here.</p><Button type="button" className="mt-5" onClick={() => navigate("/marketplace")}>Browse products</Button></div>}
@@ -487,16 +550,14 @@ const CustomerAccount = () => {
 };
 
 const Marketplace = () => (
-  <StoreCartProvider>
-    <Routes>
-      <Route index element={<StoreHome />} />
-      <Route path="product/:slug" element={<ProductDetail />} />
-      <Route path="cart" element={<CartPage />} />
-      <Route path="checkout" element={<CheckoutPage />} />
-      <Route path="account" element={<CustomerAccount />} />
-      <Route path="*" element={<StoreHome />} />
-    </Routes>
-  </StoreCartProvider>
+  <Routes>
+    <Route index element={<StoreHome />} />
+    <Route path="product/:slug" element={<ProductDetail />} />
+    <Route path="cart" element={<CartPage />} />
+    <Route path="checkout" element={<CheckoutPage />} />
+    <Route path="account" element={<CustomerAccount />} />
+    <Route path="*" element={<StoreHome />} />
+  </Routes>
 );
 
 export default Marketplace;

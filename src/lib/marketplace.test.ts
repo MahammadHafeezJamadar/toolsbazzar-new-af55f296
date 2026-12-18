@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hasCompleteMarketplaceDelivery, isInStock, isPublicMarketplaceProduct, productInputSchema, sanitizeProductDescription, slugify, variantInputSchema } from "./marketplace";
+import { canApproveMarketplacePayment, canCompleteMarketplaceDelivery, canSubmitMarketplacePayment, DEFAULT_MARKETPLACE_UPI_ID, getMarketplacePaymentStatusLabel, PAYMENT_SUBMISSION_SUCCESS_MESSAGE } from "./marketplace-payment";
+import { getStorefrontProductSections, isValidMarketplaceDeal } from "./storefront";
 
 describe("marketplace input rules", () => {
   it("converts product names to stable lowercase slugs", () => {
@@ -78,5 +80,42 @@ describe("marketplace input rules", () => {
     expect(cleaned).toContain("<strong>Safe</strong>");
     expect(cleaned).not.toContain("script");
     expect(cleaned).not.toContain("onclick");
+  });
+});
+
+describe("manual marketplace payment rules", () => {
+  it("keeps submitted payments pending verification until an administrator approves them", () => {
+    expect(getMarketplacePaymentStatusLabel("pending_review")).toBe("Pending Verification");
+    expect(canApproveMarketplacePayment("unpaid", null)).toBe(false);
+    expect(canApproveMarketplacePayment("pending_review", "UTR-123")).toBe(true);
+    expect(DEFAULT_MARKETPLACE_UPI_ID).toBe("9448646624@fam");
+    expect(PAYMENT_SUBMISSION_SUCCESS_MESSAGE).toBe("Your payment details have been submitted successfully. Our team will verify your payment and process your order.");
+  });
+
+  it("allows fresh payment details after rejection but not while verification is pending", () => {
+    expect(canSubmitMarketplacePayment("awaiting_payment", "unpaid")).toBe(true);
+    expect(canSubmitMarketplacePayment("awaiting_payment", "failed")).toBe(true);
+    expect(canSubmitMarketplacePayment("payment_review", "pending_review")).toBe(false);
+    expect(canSubmitMarketplacePayment("delivered", "paid")).toBe(false);
+  });
+
+  it("requires a verified payment and saved details for every item before delivery", () => {
+    const items = [{ id: "one" }, { id: "two" }];
+    expect(canCompleteMarketplaceDelivery("pending_review", items, { one: "key-1", two: "key-2" })).toBe(false);
+    expect(canCompleteMarketplaceDelivery("paid", items, { one: "key-1" })).toBe(false);
+    expect(canCompleteMarketplaceDelivery("paid", items, { one: "key-1", two: "key-2" })).toBe(true);
+  });
+});
+
+describe("live-data storefront sections", () => {
+  it("shows special deals only when the stored original price exceeds the selling price", () => {
+    expect(isValidMarketplaceDeal(100, 150)).toBe(true);
+    expect(isValidMarketplaceDeal(100, 100)).toBe(false);
+    expect(isValidMarketplaceDeal(100, null)).toBe(false);
+  });
+
+  it("leaves sections empty when there are no matching published products", () => {
+    const sections = getStorefrontProductSections([]);
+    expect(Object.values(sections).every((products) => products.length === 0)).toBe(true);
   });
 });
