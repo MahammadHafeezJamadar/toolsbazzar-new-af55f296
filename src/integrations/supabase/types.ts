@@ -274,6 +274,7 @@ export type Database = {
           is_active: boolean
           name: string
           slug: string
+          sort_order: number
           updated_at: string
         }
         ComputedFields: never
@@ -284,6 +285,7 @@ export type Database = {
           is_active?: boolean
           name: string
           slug: string
+          sort_order?: number
           updated_at?: string
         }
         Update: {
@@ -293,6 +295,7 @@ export type Database = {
           is_active?: boolean
           name?: string
           slug?: string
+          sort_order?: number
           updated_at?: string
         }
         Relationships: []
@@ -1042,6 +1045,10 @@ export type Database = {
       process_referral: {
         Args: { new_user_id: string; referral_code_input: string }
         Returns: undefined
+      }
+      reorder_marketplace_categories: {
+        Args: { p_ordered_ids: string[] }
+        Returns: boolean
       }
       replace_user_gmail: {
         Args: { p_new_id: string; p_old_id: string; p_user_id: string }
