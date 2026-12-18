@@ -18,3 +18,4 @@
 - [x] Redesign the customer homepage, navigation, product sections, and footer using only live published products and active categories.
 - [x] Verify payment settings and public storefront in the browser, run focused tests and type/build checks, and preserve the existing unpaid order.
 - [ ] Verify live checkout submission, admin payment review, QR upload/display, and delivery only after an isolated test database is available; preview and published app share one database.
+- [ ] Review the requested deep security scan when it completes and address any new findings.
