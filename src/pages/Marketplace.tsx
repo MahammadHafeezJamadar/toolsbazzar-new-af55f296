@@ -100,7 +100,10 @@ const StoreLayout = ({ children }: { children: ReactNode }) => (
 );
 
 const ProductCard = ({ product, onOpen, onAdd }: { product: ProductCardData; onOpen: () => void; onAdd: () => void }) => {
-  const optionPrice = product.variants.length ? Math.min(...product.variants.map((variant) => variant.price)) : product.price;
+  const startingVariant = product.variants.reduce<MarketplaceVariant | null>((lowest, variant) => !lowest || variant.price < lowest.price ? variant : lowest, null);
+  const optionPrice = startingVariant?.price ?? product.price;
+  const compareAtPrice = startingVariant?.compare_at_price ?? product.compare_at_price;
+  const discounted = compareAtPrice !== null && compareAtPrice > optionPrice;
   const stockCount = product.variants.length ? product.variants.reduce((total, variant) => total + (variant.stock_quantity ?? 1), 0) : product.stock_quantity;
   const available = product.variants.length ? product.variants.some((variant) => isInStock(variant.stock_quantity)) : isInStock(product.stock_quantity);
   return (
@@ -114,7 +117,7 @@ const ProductCard = ({ product, onOpen, onAdd }: { product: ProductCardData; onO
         <div className="space-y-2 p-4">
           <h2 className="line-clamp-1 font-display text-base font-semibold">{product.name}</h2>
           <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">{product.short_description || "Digital access delivered after payment review."}</p>
-          <div className="flex items-end justify-between gap-2"><p className="font-display text-lg font-bold">{product.variants.length ? `From ${formatInr(optionPrice)}` : formatInr(product.price)}</p><span className="text-xs text-muted-foreground">{product.variants.length ? `${product.variants.length} options` : stockCount === null ? "Available" : `${stockCount} left`}</span></div>
+          <div className="flex items-end justify-between gap-2"><div className="flex flex-wrap items-baseline gap-2"><p className="font-display text-lg font-bold">{product.variants.length ? `From ${formatInr(optionPrice)}` : formatInr(product.price)}</p>{discounted && <span className="text-sm text-muted-foreground line-through">{formatInr(compareAtPrice)}</span>}</div><span className="text-xs text-muted-foreground">{product.variants.length ? `${product.variants.length} options` : stockCount === null ? "Available" : `${stockCount} left`}</span></div>
         </div>
       </button>
       <div className="border-t border-border p-3"><Button type="button" variant="outline" className="w-full" disabled={!available || product.variants.length > 0} onClick={onAdd}><ShoppingBag className="h-4 w-4" />{product.variants.length ? "Choose an option" : "Add to cart"}</Button></div>
@@ -226,13 +229,15 @@ const ProductDetail = () => {
   const [description, setDescription] = useState("");
   const [selectedVariantId, setSelectedVariantId] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     const load = async () => {
       const { data: productData, error } = await supabase.from("marketplace_products").select("*").eq("slug", slug).eq("status", "published").maybeSingle();
       if (!active) return;
-      if (error || !productData) { setProduct(null); setVariants([]); setLoading(false); return; }
+      if (error) { setLoadError(error.message); setProduct(null); setLoading(false); return; }
+      if (!productData) { setProduct(null); setVariants([]); setLoadError(null); setLoading(false); return; }
       const [variantResult, categoryResult, heroImage, galleryImages, safeDescription] = await Promise.all([
         supabase.from("marketplace_product_variants").select("*").eq("product_id", productData.id).order("sort_order"),
         productData.category_id ? supabase.from("marketplace_categories").select("name").eq("id", productData.category_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
@@ -241,6 +246,8 @@ const ProductDetail = () => {
         resolveProductDescription(productData.description_html),
       ]);
       if (!active) return;
+      const relatedDataError = variantResult.error ?? categoryResult.error;
+      if (relatedDataError) { setLoadError(relatedDataError.message); setLoading(false); return; }
       const goodGallery = galleryImages.filter((image): image is { path: string; url: string } => !!image.url);
       setProduct(productData);
       setVariants(variantResult.data ?? []);
@@ -249,6 +256,7 @@ const ProductDetail = () => {
       setGallery(goodGallery);
       setDescription(safeDescription);
       setSelectedVariantId(variantResult.data?.find((variant) => isInStock(variant.stock_quantity))?.id ?? variantResult.data?.[0]?.id ?? "");
+      setLoadError(null);
       setLoading(false);
     };
     void load();
@@ -258,6 +266,7 @@ const ProductDetail = () => {
   }, [slug]);
 
   if (loading) return <StoreLayout><div className="flex justify-center py-20"><LoaderCircle className="h-7 w-7 animate-spin text-accent" /></div></StoreLayout>;
+  if (loadError) return <StoreLayout><div className="py-16 text-center"><h1 className="font-display text-2xl font-bold">Product details could not be loaded</h1><p className="mt-2 text-sm text-muted-foreground">{loadError}</p><Button type="button" className="mt-5" onClick={() => window.location.reload()}>Reload product</Button></div></StoreLayout>;
   if (!product) return <StoreLayout><div className="py-16 text-center"><h1 className="font-display text-2xl font-bold">Product not found</h1><p className="mt-2 text-sm text-muted-foreground">This product may no longer be available.</p><Button type="button" className="mt-5" onClick={() => navigate("/marketplace")}>Back to marketplace</Button></div></StoreLayout>;
 
   const selectedVariant = variants.find((variant) => variant.id === selectedVariantId) ?? null;

@@ -23,6 +23,8 @@ const ProductEditor = ({ product, categories, onClose, onSaved }: { product: Mar
   const [draft, setDraft] = useState<ProductDraft>(() => product ? makeDraft(product) : emptyDraft());
   const [variants, setVariants] = useState<VariantDraft[]>([]);
   const [originalVariants, setOriginalVariants] = useState<MarketplaceVariant[]>([]);
+  const [loadingVariants, setLoadingVariants] = useState(!!product);
+  const [variantsLoadError, setVariantsLoadError] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -31,13 +33,21 @@ const ProductEditor = ({ product, categories, onClose, onSaved }: { product: Mar
 
   useEffect(() => {
     let active = true;
-    if (!product) return () => { active = false; };
+    if (!product) { setLoadingVariants(false); return () => { active = false; }; }
+    setLoadingVariants(true);
+    setVariantsLoadError(null);
     supabase.from("marketplace_product_variants").select("*").eq("product_id", product.id).order("sort_order").then(({ data, error }) => {
       if (!active) return;
-      if (error) toast.error("Could not load product options");
+      if (error) {
+        setVariantsLoadError(error.message);
+        setLoadingVariants(false);
+        toast.error(`Could not load product options: ${error.message}`);
+        return;
+      }
       const saved = data ?? [];
       setOriginalVariants(saved);
       setVariants(saved.map((row) => ({ id: row.id, name: row.name, sku: row.sku ?? "", price: String(row.price), compare_at_price: row.compare_at_price === null ? "" : String(row.compare_at_price), validity_days: row.validity_days === null ? "" : String(row.validity_days), stock_quantity: row.stock_quantity === null ? "" : String(row.stock_quantity) })));
+      setLoadingVariants(false);
     });
     if (product.image_url) getMarketplaceImageUrl(product.image_url).then((url) => { if (active) setPreview(url); });
     return () => { active = false; };
@@ -109,7 +119,7 @@ const ProductEditor = ({ product, categories, onClose, onSaved }: { product: Mar
     <div><Label htmlFor="product-warranty">Warranty information</Label><Textarea id="product-warranty" value={draft.warranty_details} maxLength={2000} onChange={(event) => setField("warranty_details", event.target.value)} placeholder="Optional warranty or replacement terms" className="mt-1 min-h-20" /></div>
     <div><Label>Rich product description</Label><div className="mt-2"><RichDescriptionEditor value={draft.description_html} onChange={(html) => setField("description_html", html)} /></div></div>
     <section className="space-y-3 border-y border-border py-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">Product options</h3><p className="mt-1 text-xs text-muted-foreground">Each option can have separate pricing, validity, and stock.</p></div><Button type="button" variant="outline" size="sm" onClick={() => setVariants((current) => [...current, { name: "", sku: "", price: draft.price, compare_at_price: "", validity_days: draft.validity_days, stock_quantity: "" }])}><Plus className="h-4 w-4" />Add option</Button></div>{variants.map((variant, index) => <div key={variant.id ?? `variant-${index}`} className="grid gap-3 rounded-sm border border-border p-3 sm:grid-cols-2 xl:grid-cols-5"><div><Label>Option name</Label><Input value={variant.name} maxLength={100} required onChange={(event) => setVariants((current) => current.map((item, position) => position === index ? { ...item, name: event.target.value } : item))} className="mt-1" /></div><div><Label>SKU</Label><Input value={variant.sku} maxLength={80} onChange={(event) => setVariants((current) => current.map((item, position) => position === index ? { ...item, sku: event.target.value } : item))} className="mt-1" /></div><div><Label>Price (₹)</Label><Input type="number" min="0" step="0.01" value={variant.price} required onChange={(event) => setVariants((current) => current.map((item, position) => position === index ? { ...item, price: event.target.value } : item))} className="mt-1" /></div><div><Label>Validity days</Label><Input type="number" min="0" step="1" value={variant.validity_days} onChange={(event) => setVariants((current) => current.map((item, position) => position === index ? { ...item, validity_days: event.target.value } : item))} className="mt-1" /></div><div className="flex items-end gap-2"><div className="min-w-0 flex-1"><Label>Stock</Label><Input type="number" min="0" step="1" value={variant.stock_quantity} placeholder="Unlimited" onChange={(event) => setVariants((current) => current.map((item, position) => position === index ? { ...item, stock_quantity: event.target.value } : item))} className="mt-1" /></div><Button type="button" variant="ghost" size="icon" aria-label="Remove option" onClick={() => setVariants((current) => current.filter((_, position) => position !== index))}><X className="h-4 w-4" /></Button></div></div>)}</section>
-    <div className="grid gap-4 sm:grid-cols-2"><div><Label htmlFor="product-tags">Tags (comma separated)</Label><Input id="product-tags" value={draft.tags} maxLength={500} onChange={(event) => setField("tags", event.target.value)} className="mt-1" /></div><div><Label>Listing state</Label><Select value={draft.status} onValueChange={(value) => setField("status", value as ProductDraft["status"])}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="draft">Draft</SelectItem><SelectItem value="published">Published</SelectItem><SelectItem value="archived">Archived</SelectItem></SelectContent></Select><p className="mt-1 text-xs text-muted-foreground">New products start Published; choose Draft to keep one hidden.</p></div></div><label className="flex items-center gap-3 text-sm"><Switch checked={draft.featured} onCheckedChange={(checked) => setField("featured", checked)} />Feature this product on the storefront</label><DialogFooter><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={saving || uploading}>{saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{draft.status === "published" ? "Save and publish" : "Save product"}</Button></DialogFooter>
+    <div className="grid gap-4 sm:grid-cols-2"><div><Label htmlFor="product-tags">Tags (comma separated)</Label><Input id="product-tags" value={draft.tags} maxLength={500} onChange={(event) => setField("tags", event.target.value)} className="mt-1" /></div><div><Label>Listing state</Label><Select value={draft.status} onValueChange={(value) => setField("status", value as ProductDraft["status"])}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="draft">Draft</SelectItem><SelectItem value="published">Published</SelectItem><SelectItem value="archived">Archived</SelectItem></SelectContent></Select><p className="mt-1 text-xs text-muted-foreground">New products start Published; choose Draft to keep one hidden.</p></div></div><label className="flex items-center gap-3 text-sm"><Switch checked={draft.featured} onCheckedChange={(checked) => setField("featured", checked)} />Feature this product on the storefront</label>{variantsLoadError && <p role="alert" className="text-sm text-destructive">Could not safely edit this product because its options failed to load. Reopen the product and try again. {variantsLoadError}</p>}<DialogFooter><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={saving || uploading || loadingVariants || !!variantsLoadError}>{saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{loadingVariants ? "Loading options…" : draft.status === "published" ? "Save and publish" : "Save product"}</Button></DialogFooter>
   </form></DialogContent></Dialog>;
 };
 
