@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Home, CreditCard, LayoutDashboard, User, LogOut } from "lucide-react";
+import { Home, ShoppingBag, LayoutDashboard, User, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
 
@@ -21,27 +21,24 @@ const MobileBottomNav = () => {
 
   const items = [
     { label: "Home", icon: Home, path: "/" },
-    { label: "Pricing", icon: CreditCard, path: "/#pricing" },
+    { label: "Products", icon: ShoppingBag, path: "/marketplace" },
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
     { label: "Profile", icon: User, path: "/profile" },
   ];
 
-  // Hide on admin pages — admin has its own bottom nav
-  if (
-    location.pathname.startsWith("/admin") ||
-    location.pathname.startsWith("/super-admin") ||
-    location.pathname.startsWith("/marketplace") ||
-    location.pathname === "/about"
-  ) return null;
+  // Keep the customer navigation on every customer page; admin areas have their own navigation.
+  if (location.pathname.startsWith("/admin") || location.pathname.startsWith("/super-admin")) return null;
 
   const isActive = (path: string) => {
     if (path === "/") return location.pathname === "/";
-    if (path.startsWith("/#")) return location.pathname === "/" && location.hash === path.replace("/", "");
+    if (path === "/marketplace") return location.pathname === "/marketplace" || location.pathname.startsWith("/marketplace/");
     return location.pathname === path;
   };
 
   return (
     <div
+      aria-label="Mobile navigation"
+      role="navigation"
       className="md:hidden fixed bottom-0 left-0 right-0 z-[100] flex items-center justify-around"
       style={{
         backgroundColor: "#0f0f0f",
@@ -53,18 +50,11 @@ const MobileBottomNav = () => {
         const active = isActive(item.path);
         return (
           <button
+            type="button"
             key={item.label}
+            aria-current={active ? "page" : undefined}
             onClick={() => {
-              if (item.path === "/#pricing") {
-                if (location.pathname !== "/") {
-                  navigate("/");
-                  setTimeout(() => document.querySelector("#pricing")?.scrollIntoView({ behavior: "smooth" }), 300);
-                } else {
-                  document.querySelector("#pricing")?.scrollIntoView({ behavior: "smooth" });
-                }
-              } else {
-                navigate(item.path);
-              }
+              navigate(item.path);
             }}
             className="flex flex-col items-center justify-center gap-0.5 flex-1 h-full bg-transparent border-0 cursor-pointer transition-colors"
             style={{ color: active ? "#22d3ee" : "#6b7280" }}
@@ -77,6 +67,8 @@ const MobileBottomNav = () => {
 
       {loggedIn ? (
         <button
+          type="button"
+          aria-label="Log out"
           onClick={handleLogout}
           className="flex flex-col items-center justify-center gap-0.5 flex-1 h-full bg-transparent border-0 cursor-pointer transition-colors"
           style={{ color: "#ef4444" }}
@@ -86,6 +78,8 @@ const MobileBottomNav = () => {
         </button>
       ) : (
         <button
+          type="button"
+          aria-label="Login"
           onClick={() => navigate("/login")}
           className="flex flex-col items-center justify-center gap-0.5 flex-1 h-full bg-transparent border-0 cursor-pointer transition-colors"
           style={{ color: location.pathname === "/login" ? "#22d3ee" : "#6b7280" }}

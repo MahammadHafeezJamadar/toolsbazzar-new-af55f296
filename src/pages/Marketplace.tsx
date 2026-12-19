@@ -160,7 +160,7 @@ const StoreHome = () => {
       try {
         const [productResult, categoryResult, storeSettings, bannerResult] = await Promise.all([
           supabase.from("marketplace_products").select("*").eq("status", "published").order("featured", { ascending: false }).order("created_at", { ascending: false }).limit(100),
-          supabase.from("marketplace_categories").select("*").eq("is_active", true).order("name"),
+          supabase.from("marketplace_categories").select("*").eq("is_active", true).order("sort_order").order("name"),
           readSettings(),
           supabase.from("marketplace_banners").select("*").eq("is_active", true).order("sort_order").order("created_at", { ascending: false }),
         ]);
@@ -218,8 +218,8 @@ const StoreHome = () => {
         <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(15rem,0.7fr)] lg:items-end">
           <div className="max-w-3xl">
             <p className="mb-3 inline-flex items-center gap-2 text-xs font-semibold uppercase text-accent"><span className="h-1.5 w-1.5 rounded-full bg-accent" />ToolsBazzar digital store</p>
-            <h1 className="font-display text-3xl font-bold leading-tight sm:text-5xl">{settings.home_title || "ToolsBazzar Marketplace"}</h1>
-            <p className="mt-4 max-w-2xl text-sm text-muted-foreground sm:text-base">{settings.home_subtitle || settings.store_description || "AI tools, OTT subscriptions, premium software and digital products."}</p>
+            <h1 className="font-display text-3xl font-bold leading-tight sm:text-5xl">{settings.home_title || "ToolsBazzar Products"}</h1>
+            <p className="mt-4 max-w-2xl text-sm text-muted-foreground sm:text-base">{settings.home_subtitle || settings.store_description || "Discover and shop all published digital products."}</p>
             <div className="mt-5 flex flex-wrap gap-3 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-accent" />Manual order review</span><span className="inline-flex items-center gap-1.5"><PackageCheck className="h-4 w-4 text-accent" />Digital delivery</span><span className="inline-flex items-center gap-1.5"><Heart className="h-4 w-4 text-accent" />Customer support</span></div>
           </div>
           <div className="flex gap-2 lg:justify-end"><div className="min-w-0 flex-1 border-l-2 border-accent pl-3 lg:max-w-56"><p className="text-xs uppercase text-muted-foreground">Curated digital</p><p className="mt-1 font-display text-lg font-semibold">Access that keeps up.</p></div><div className="min-w-0 flex-1 border-l-2 border-gmail-border pl-3 lg:max-w-56"><p className="text-xs uppercase text-muted-foreground">Support-led</p><p className="mt-1 font-display text-lg font-semibold">Help when you need it.</p></div></div>
@@ -230,7 +230,10 @@ const StoreHome = () => {
 
       <section className="space-y-5 pt-7 sm:pt-9">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-semibold uppercase text-accent">The collection</p><h2 className="mt-1 font-display text-2xl font-bold">Explore digital essentials</h2></div><div className="relative w-full sm:max-w-xs"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products" className="pl-9" /></div></div>
-        <div className="flex gap-2 overflow-x-auto pb-2">{[{ id: "all", name: "All products" }, ...categories].map((category) => { const categoryKey = category.id === "all" ? "all" : "slug" in category ? category.slug : category.id; return <Button key={category.id} type="button" variant={categoryFilter === categoryKey || categoryFilter === category.id ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setCategoryFilter(categoryKey)}>{category.name}</Button>; })}</div>
+        {categories.length > 0 && <div className="flex gap-2 overflow-x-auto pb-2" aria-label="Product category filters">
+          <Button type="button" variant={categoryFilter === "all" ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setCategoryFilter("all")}>All products</Button>
+          {categories.map((category) => <Button key={category.id} type="button" variant={categoryFilter === category.slug || categoryFilter === category.id ? "secondary" : "outline"} size="sm" className="shrink-0" onClick={() => setCategoryFilter(category.slug || slugify(category.name))}>{category.name}</Button>)}
+        </div>}
         {loading ? <div className="flex justify-center py-16"><LoaderCircle className="h-7 w-7 animate-spin text-accent" /></div> : loadError ? <div className="border-y border-border py-16 text-center"><p className="font-display text-lg font-semibold">The marketplace could not be loaded</p><p className="mt-2 text-sm text-muted-foreground">{loadError}</p><Button type="button" className="mt-4" onClick={() => window.location.reload()}>Reload marketplace</Button></div> : orderedProducts.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{orderedProducts.map((product) => <ProductCard key={product.id} product={product} onOpen={() => navigate(`/marketplace/product/${product.slug}`)} onAdd={() => { addItem(product.id); toast.success("Added to your cart"); }} onBuy={() => { addItem(product.id); navigate("/marketplace/cart"); }} />)}</div> : <div className="border-y border-border py-16 text-center"><p className="font-display text-lg font-semibold">No products to show yet</p><p className="mt-2 text-sm text-muted-foreground">Try another search or check back when new products are published.</p></div>}
       </section>
 
@@ -302,7 +305,7 @@ const ProductDetail = () => {
   };
 
   return <StoreLayout>
-    <div className="mb-5"><Button type="button" variant="ghost" onClick={() => navigate("/marketplace")} className="-ml-3 text-muted-foreground"><ChevronLeft className="h-4 w-4" />Marketplace</Button></div>
+    <div className="mb-5"><Button type="button" variant="ghost" onClick={() => navigate("/marketplace")} className="-ml-3 text-muted-foreground"><ChevronLeft className="h-4 w-4" />Products</Button></div>
     <div className="grid gap-7 lg:grid-cols-2 lg:gap-10">
       <section className="space-y-3">
         <div className="relative aspect-square overflow-hidden rounded-md border border-border bg-muted">{mainImage ? <img src={mainImage} alt={product.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><ImageIcon className="h-10 w-10 text-muted-foreground" /></div>}</div>

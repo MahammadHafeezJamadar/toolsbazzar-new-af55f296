@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Instagram, Facebook, Youtube, Send, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { slugify } from "@/lib/marketplace";
 import { DEFAULT_MARKETPLACE_UPI_ID } from "@/lib/marketplace-payment";
 import { useNavigate } from "react-router-dom";
 
@@ -32,8 +31,6 @@ const StoreFooter = () => {
   const openSupport = (message: string) => {
     window.open(`https://wa.me/${SUPPORT_PHONE}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
   };
-  const categoryPath = (category: string) => `/marketplace?category=${encodeURIComponent(slugify(category))}`;
-
   const link = (label: string, action: () => void) => (
     <Button key={label} type="button" variant="link" onClick={action} className="h-auto justify-start p-0 text-left text-sm text-muted-foreground hover:text-foreground">
       {label}<ArrowUpRight className="ml-1 h-3 w-3 opacity-60" />
@@ -57,11 +54,8 @@ const StoreFooter = () => {
           </div>
 
           <div className="space-y-3">
-            <h2 className="font-display text-sm font-bold">Marketplace</h2>
-            {link("All products", () => navigate("/marketplace"))}
-            {link("AI tools", () => navigate(categoryPath("AI Tools")))}
-            {link("OTT subscriptions", () => navigate(categoryPath("OTT Subscriptions")))}
-            {link("Software", () => navigate(categoryPath("Software")))}
+            <h2 className="font-display text-sm font-bold">Products</h2>
+            {link("Browse all products", () => navigate("/marketplace"))}
             {link("Latest deals", () => navigate("/marketplace?deals=true"))}
           </div>
 
