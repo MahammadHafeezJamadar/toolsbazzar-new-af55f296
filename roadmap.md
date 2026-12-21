@@ -17,5 +17,8 @@
 - [x] Add persistent Super Admin payment/QR settings, private review notes, and homepage achievement settings.
 - [x] Redesign the customer homepage, navigation, product sections, and footer using only live published products and active categories.
 - [x] Verify payment settings and public storefront in the browser, run focused tests and type/build checks, and preserve the existing unpaid order.
+- [x] Simplify customer navigation to Home, Products, About Us, and Support; keep Products in the mobile bar.
+- [x] Make product category assignment optional and add admin-managed category ordering with persisted sort order.
+- [x] Improve Super Admin mobile navigation and storefront header sizing; verify desktop, tablet, and phone layouts.
 - [ ] Verify live checkout submission, admin payment review, QR upload/display, and delivery only after an isolated test database is available; preview and published app share one database.
-- [ ] Review the requested deep security scan when it completes and address any new findings.
+- [ ] Remediate the completed deep security scan's 22 findings in a separate pass; several affect existing entitlements, shared credentials/sessions, credit resets, and purchase authorization.

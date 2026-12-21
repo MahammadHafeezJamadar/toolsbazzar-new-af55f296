@@ -27,7 +27,7 @@ const readSettings = async () => {
 const loadStorefrontData = async (): Promise<StorefrontData> => {
   const [productResult, categoryResult, settings] = await Promise.all([
     supabase.from("marketplace_products").select("*").eq("status", "published").order("featured", { ascending: false }).order("created_at", { ascending: false }).limit(100),
-    supabase.from("marketplace_categories").select("*").eq("is_active", true).order("name"),
+    supabase.from("marketplace_categories").select("*").eq("is_active", true).order("sort_order").order("name"),
     readSettings(),
   ]);
   const error = productResult.error ?? categoryResult.error;

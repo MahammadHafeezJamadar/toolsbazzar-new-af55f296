@@ -146,7 +146,7 @@ const SuperAdmin = () => {
       <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
           <div className="min-w-0"><p className="font-display text-sm font-bold sm:text-base">ToolsBazzar <span className="text-accent">/</span> Super Admin</p><p className="hidden text-xs text-muted-foreground sm:block">Marketplace operations</p></div>
-          <div className="flex shrink-0 items-center gap-2"><Button type="button" variant="outline" size="sm" onClick={() => navigate("/marketplace")}>Storefront</Button><Button type="button" variant="ghost" size="sm" onClick={() => navigate("/admin")}>Existing Admin</Button></div>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2"><Button type="button" variant="outline" size="sm" className="px-2 sm:px-3" onClick={() => navigate("/marketplace")}>Storefront</Button><Button type="button" variant="ghost" size="sm" className="px-2 sm:px-3" onClick={() => navigate("/admin")}><span className="sm:hidden">Admin</span><span className="hidden sm:inline">Existing Admin</span></Button></div>
         </div>
       </header>
       <div className="mx-auto flex max-w-[1600px]">
@@ -156,7 +156,7 @@ const SuperAdmin = () => {
         </aside>
         <main className="min-w-0 flex-1 px-4 pb-16 pt-5 sm:px-6 sm:pt-7 md:pb-10">
           <div className="mb-6 flex items-end justify-between border-b border-border pb-4"><div><p className="text-xs font-semibold uppercase text-accent">ToolsBazzar Store</p><h1 className="mt-1 font-display text-xl font-bold sm:text-2xl">{activeLabel}</h1></div><span className="hidden items-center gap-2 text-xs text-muted-foreground sm:flex"><span className="h-2 w-2 rounded-full bg-accent" />Secure administrator session</span></div>
-          <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-border pb-2 md:hidden" aria-label="Super Admin sections">{navigation.map(({ key, label, icon: Icon }) => <Button key={key} type="button" variant={activeTab === key ? "secondary" : "ghost"} size="sm" onClick={() => changeTab(key)} className="shrink-0"><Icon className="h-4 w-4" />{label}</Button>)}</nav>
+          <nav className="mb-6 grid grid-cols-2 gap-2 border-b border-border pb-4 sm:grid-cols-3 md:hidden" aria-label="Super Admin sections">{navigation.map(({ key, label, icon: Icon }) => <Button key={key} type="button" variant={activeTab === key ? "secondary" : "ghost"} size="sm" aria-current={activeTab === key ? "page" : undefined} onClick={() => changeTab(key)} className="h-auto min-h-11 min-w-0 justify-start whitespace-normal px-2 py-2 text-left"><Icon className="h-4 w-4 shrink-0" /><span className="min-w-0">{label}</span></Button>)}</nav>
           {activeTab === "overview" && <SuperAdminOverview onChangeTab={changeTab} />}
           {activeTab === "products" && <ProductsManagement />}
           {activeTab === "categories" && <CategoriesManagement />}

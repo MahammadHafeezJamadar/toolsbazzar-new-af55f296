@@ -21,10 +21,7 @@ import { useStoreCart } from "./StoreCartProvider";
 
 const primaryLinks = [
   { label: "Home", path: "/" },
-  { label: "Marketplace", path: "/marketplace" },
-  { label: "AI Tools", path: "/marketplace?category=ai-tools" },
-  { label: "OTT Subscriptions", path: "/marketplace?category=ott-subscriptions" },
-  { label: "Software", path: "/marketplace?category=software" },
+  { label: "Products", path: "/marketplace" },
   { label: "About Us", path: "/about" },
   { label: "Support", path: "/#support" },
 ];
@@ -43,7 +40,7 @@ const StoreHeader = () => {
   const { data: categories = [] } = useQuery({
     queryKey: ["storefront-active-categories"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("marketplace_categories").select("id,name,slug,is_active,description,created_at,updated_at").eq("is_active", true).order("name");
+      const { data, error } = await supabase.from("marketplace_categories").select("id,name,slug,is_active,description,created_at,updated_at,sort_order").eq("is_active", true).order("sort_order").order("name");
       if (error) throw error;
       return (data ?? []) as MarketplaceCategory[];
     },
@@ -75,8 +72,10 @@ const StoreHeader = () => {
   const go = (path: string) => {
     setMobileOpen(false);
     if (path === "/#support") {
-      if (location.pathname === "/") document.getElementById("support")?.scrollIntoView({ behavior: "smooth" });
-      else navigate(path);
+      if (location.pathname === "/") {
+        navigate(path);
+        window.requestAnimationFrame(() => document.getElementById("support")?.scrollIntoView({ behavior: "smooth" }));
+      } else navigate(path);
       return;
     }
     navigate(path);
@@ -99,9 +98,11 @@ const StoreHeader = () => {
 
   const active = (path: string) => path === "/"
     ? location.pathname === "/"
-    : path.startsWith("/marketplace?")
-      ? location.pathname === "/marketplace" && location.search === path.slice("/marketplace".length)
-      : location.pathname === path;
+    : path === "/marketplace"
+      ? location.pathname.startsWith("/marketplace")
+      : path === "/#support"
+        ? location.pathname === "/" && location.hash === "#support"
+        : location.pathname === path;
 
   const linkButton = (link: typeof primaryLinks[number], mobile = false) => (
     <Button
@@ -119,13 +120,13 @@ const StoreHeader = () => {
   return (
     <>
       <header className="store-header sticky top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
-          <Button type="button" variant="ghost" onClick={() => go("/")} aria-label="ToolsBazzar home" className="h-auto shrink-0 gap-2 px-0 hover:bg-transparent">
-            <img src="/logo.png" alt="" className="h-9 w-9 rounded-lg object-cover" />
-            <span className="font-display text-base font-extrabold tracking-tight text-foreground sm:text-lg">ToolsBazzar</span>
+        <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between gap-1 px-3 sm:gap-3 sm:px-6">
+          <Button type="button" variant="ghost" onClick={() => go("/")} aria-label="ToolsBazzar home" className="h-auto shrink-0 gap-1.5 px-0 hover:bg-transparent sm:gap-2">
+            <img src="/logo.png" alt="" className="h-8 w-8 rounded-lg object-cover sm:h-9 sm:w-9" />
+            <span className="font-display text-sm font-extrabold tracking-tight text-foreground sm:text-lg">ToolsBazzar</span>
           </Button>
 
-          <nav className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 xl:flex" aria-label="Main navigation">
+          <nav className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex" aria-label="Main navigation">
             {primaryLinks.map((link) => linkButton(link))}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -145,15 +146,15 @@ const StoreHeader = () => {
             </DropdownMenu>
           </nav>
 
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            <Button type="button" variant="ghost" size="icon" aria-label="Search marketplace" title="Search" onClick={() => setSearchOpen(true)}>
+          <div className="flex shrink-0 items-center gap-0 sm:gap-2">
+            <Button type="button" variant="ghost" size="icon" className="h-9 w-9 sm:h-10 sm:w-10" aria-label="Search marketplace" title="Search" onClick={() => setSearchOpen(true)}>
               <Search className="h-4 w-4" />
             </Button>
-            <Button type="button" variant="ghost" size="icon" className="relative" aria-label={`Shopping cart, ${itemCount} items`} title="Shopping cart" onClick={() => go("/marketplace/cart")}>
+            <Button type="button" variant="ghost" size="icon" className="relative h-9 w-9 sm:h-10 sm:w-10" aria-label={`Shopping cart, ${itemCount} items`} title="Shopping cart" onClick={() => go("/marketplace/cart")}>
               <ShoppingBag className="h-4 w-4" />
               <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{itemCount}</span>
             </Button>
-            <Button type="button" variant="ghost" size="icon" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+            <Button type="button" variant="ghost" size="icon" className="h-9 w-9 sm:h-10 sm:w-10" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </Button>
             {loggedIn ? (
@@ -178,7 +179,7 @@ const StoreHeader = () => {
 
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
-                <Button type="button" variant="outline" size="icon" className="xl:hidden" aria-label="Open menu"><Menu className="h-4 w-4" /></Button>
+                <Button type="button" variant="outline" size="icon" className="h-9 w-9 lg:hidden sm:h-10 sm:w-10" aria-label="Open menu"><Menu className="h-4 w-4" /></Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-[min(88vw,360px)] overflow-y-auto border-border bg-background p-0">
                 <SheetHeader className="border-b border-border p-5 text-left">

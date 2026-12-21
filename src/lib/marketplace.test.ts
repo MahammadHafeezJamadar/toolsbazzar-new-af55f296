@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { hasCompleteMarketplaceDelivery, isInStock, isPublicMarketplaceProduct, productInputSchema, sanitizeProductDescription, slugify, variantInputSchema } from "./marketplace";
+import { hasCompleteMarketplaceDelivery, isInStock, isPublicMarketplaceProduct, moveListItem, productInputSchema, sanitizeProductDescription, slugify, variantInputSchema } from "./marketplace";
 import { canApproveMarketplacePayment, canCompleteMarketplaceDelivery, canSubmitMarketplacePayment, canViewMarketplaceQr, DEFAULT_MARKETPLACE_UPI_ID, getMarketplacePaymentStatusLabel, PAYMENT_SUBMISSION_SUCCESS_MESSAGE } from "./marketplace-payment";
 import { getStorefrontProductSections, isValidMarketplaceDeal } from "./storefront";
 
 describe("marketplace input rules", () => {
   it("converts product names to stable lowercase slugs", () => {
     expect(slugify("Premium OTT Access 30 Days")).toBe("premium-ott-access-30-days");
+  });
+
+  it("moves categories without changing their relative order otherwise", () => {
+    expect(moveListItem(["AI", "Software", "Design"], 2, 1)).toEqual(["AI", "Design", "Software"]);
+    expect(moveListItem(["AI", "Software"], 0, -1)).toEqual(["AI", "Software"]);
   });
 
   it("rejects negative product or variant prices and stock counts", () => {

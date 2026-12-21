@@ -111,6 +111,15 @@ export const slugify = (value: string): string => value
   .replace(/[^a-z0-9]+/g, "-")
   .replace(/^-+|-+$/g, "");
 
+export const moveListItem = <T,>(items: readonly T[], fromIndex: number, toIndex: number): T[] => {
+  if (fromIndex < 0 || fromIndex >= items.length || toIndex < 0 || toIndex >= items.length) return [...items];
+  if (fromIndex === toIndex) return [...items];
+  const reordered = [...items];
+  const [item] = reordered.splice(fromIndex, 1);
+  reordered.splice(toIndex, 0, item);
+  return reordered;
+};
+
 export const formatInr = (amount: number): string => new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",

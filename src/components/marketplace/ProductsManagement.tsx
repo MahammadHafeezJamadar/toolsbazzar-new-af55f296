@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Archive, Check, ImagePlus, LoaderCircle, Pencil, Plus, Search, Tag, Upload, X } from "lucide-react";
+import { Archive, ArrowDown, ArrowUp, Check, ImagePlus, LoaderCircle, Pencil, Plus, Search, Tag, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import { formatInr, getMarketplaceImageUrl, productInputSchema, sanitizeProductDescription, slugify, uploadMarketplaceImage, variantInputSchema, type MarketplaceCategory, type MarketplaceProduct, type MarketplaceVariant } from "@/lib/marketplace";
+import { formatInr, getMarketplaceImageUrl, moveListItem, productInputSchema, sanitizeProductDescription, slugify, uploadMarketplaceImage, variantInputSchema, type MarketplaceCategory, type MarketplaceProduct, type MarketplaceVariant } from "@/lib/marketplace";
 import RichDescriptionEditor from "./RichDescriptionEditor";
 import { toast } from "sonner";
 
@@ -115,7 +115,7 @@ const ProductEditor = ({ product, categories, onClose, onSaved }: { product: Mar
   };
 
   return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent className="max-h-[92vh] max-w-5xl overflow-y-auto"><DialogHeader><DialogTitle>{product ? "Edit product" : "Add product"}</DialogTitle><DialogDescription>Set pricing, options, stock, images, and storefront visibility.</DialogDescription></DialogHeader><form onSubmit={(event) => void save(event)} className="space-y-6">
-    <div className="grid gap-4 md:grid-cols-2"><div><Label htmlFor="product-name">Product name</Label><Input id="product-name" value={draft.name} maxLength={150} required onChange={(event) => setField("name", event.target.value)} className="mt-1" /></div><div><Label htmlFor="product-slug">Product page address</Label><Input id="product-slug" value={draft.slug} maxLength={180} required onChange={(event) => { setSlugEdited(true); setField("slug", slugify(event.target.value)); }} className="mt-1" /></div><div><Label htmlFor="product-sku">SKU</Label><Input id="product-sku" value={draft.sku} maxLength={80} onChange={(event) => setField("sku", event.target.value)} className="mt-1" /></div><div><Label>Category</Label><Select value={draft.category_id || "none"} onValueChange={(value) => setField("category_id", value === "none" ? "" : value)}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">No category</SelectItem>{categories.filter((item) => item.is_active || item.id === product?.category_id).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}{!item.is_active ? " (Hidden)" : ""}</SelectItem>)}</SelectContent></Select></div><div><Label htmlFor="product-price">Base price (₹)</Label><Input id="product-price" type="number" min="0" step="0.01" value={draft.price} required onChange={(event) => setField("price", event.target.value)} className="mt-1" /></div><div><Label htmlFor="product-compare">Compare-at price (₹)</Label><Input id="product-compare" type="number" min="0" step="0.01" value={draft.compare_at_price} onChange={(event) => setField("compare_at_price", event.target.value)} className="mt-1" /></div><div><Label htmlFor="product-validity">Validity days</Label><Input id="product-validity" type="number" min="0" step="1" value={draft.validity_days} onChange={(event) => setField("validity_days", event.target.value)} placeholder="No fixed expiry" className="mt-1" /></div><div><Label htmlFor="product-stock">Base stock</Label><Input id="product-stock" type="number" min="0" step="1" value={variants.length ? "" : draft.stock_quantity} disabled={variants.length > 0} placeholder={variants.length ? "Managed by options" : "Blank means unlimited"} onChange={(event) => setField("stock_quantity", event.target.value)} className="mt-1" /></div></div>
+    <div className="grid gap-4 md:grid-cols-2"><div><Label htmlFor="product-name">Product name</Label><Input id="product-name" value={draft.name} maxLength={150} required onChange={(event) => setField("name", event.target.value)} className="mt-1" /></div><div><Label htmlFor="product-slug">Product page address</Label><Input id="product-slug" value={draft.slug} maxLength={180} required onChange={(event) => { setSlugEdited(true); setField("slug", slugify(event.target.value)); }} className="mt-1" /></div><div><Label htmlFor="product-sku">SKU</Label><Input id="product-sku" value={draft.sku} maxLength={80} onChange={(event) => setField("sku", event.target.value)} className="mt-1" /></div><div><Label>Category (optional)</Label><Select value={draft.category_id || "none"} onValueChange={(value) => setField("category_id", value === "none" ? "" : value)}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">No category</SelectItem>{categories.filter((item) => item.is_active || item.id === product?.category_id).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}{!item.is_active ? " (Hidden)" : ""}</SelectItem>)}</SelectContent></Select></div><div><Label htmlFor="product-price">Base price (₹)</Label><Input id="product-price" type="number" min="0" step="0.01" value={draft.price} required onChange={(event) => setField("price", event.target.value)} className="mt-1" /></div><div><Label htmlFor="product-compare">Compare-at price (₹)</Label><Input id="product-compare" type="number" min="0" step="0.01" value={draft.compare_at_price} onChange={(event) => setField("compare_at_price", event.target.value)} className="mt-1" /></div><div><Label htmlFor="product-validity">Validity days</Label><Input id="product-validity" type="number" min="0" step="1" value={draft.validity_days} onChange={(event) => setField("validity_days", event.target.value)} placeholder="No fixed expiry" className="mt-1" /></div><div><Label htmlFor="product-stock">Base stock</Label><Input id="product-stock" type="number" min="0" step="1" value={variants.length ? "" : draft.stock_quantity} disabled={variants.length > 0} placeholder={variants.length ? "Managed by options" : "Blank means unlimited"} onChange={(event) => setField("stock_quantity", event.target.value)} className="mt-1" /></div></div>
     <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_16rem]"><div><Label htmlFor="product-short">Short description</Label><Textarea id="product-short" value={draft.short_description} maxLength={500} onChange={(event) => setField("short_description", event.target.value)} className="mt-1 min-h-24" /></div><div><Label>Main product image</Label><input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={(event) => { void uploadImage(event.target.files?.[0]); }} /><div className="mt-1 flex min-h-24 items-center gap-3 rounded-md border border-border p-3">{preview ? <img src={preview} alt="Product preview" className="h-16 w-16 rounded-sm object-cover" /> : <span className="flex h-16 w-16 items-center justify-center rounded-sm bg-muted"><ImagePlus className="h-6 w-6 text-muted-foreground" /></span>}<Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => imageInput.current?.click()}><Upload className="h-4 w-4" />Upload</Button>{draft.image_url && <Button type="button" variant="ghost" size="icon" aria-label="Remove image" onClick={() => { setField("image_url", ""); setPreview(null); }}><X className="h-4 w-4" /></Button>}</div></div></div>
     <div><Label htmlFor="product-warranty">Warranty information</Label><Textarea id="product-warranty" value={draft.warranty_details} maxLength={2000} onChange={(event) => setField("warranty_details", event.target.value)} placeholder="Optional warranty or replacement terms" className="mt-1 min-h-20" /></div>
     <div><Label>Rich product description</Label><div className="mt-2"><RichDescriptionEditor value={draft.description_html} onChange={(html) => setField("description_html", html)} /></div></div>
@@ -147,11 +147,76 @@ export const CategoriesManagement = () => {
   const [description, setDescription] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const load = async () => { const { data, error } = await supabase.from("marketplace_categories").select("*").order("name"); if (error) toast.error("Could not load categories"); setRows(data ?? []); };
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [savingCategoryId, setSavingCategoryId] = useState<string | null>(null);
+  const load = async () => { const { data, error } = await supabase.from("marketplace_categories").select("*").order("sort_order").order("name"); if (error) { toast.error(`Could not load categories: ${error.message}`); return; } setRows(data ?? []); };
   useEffect(() => { void load(); }, []);
   const clear = () => { setEditing(null); setName(""); setDescription(""); };
-  const save = async (event: FormEvent) => { event.preventDefault(); if (!name.trim() || name.trim().length > 80 || description.length > 400) { toast.error("Check the category name and description"); return; } setSaving(true); const payload = { name: name.trim(), slug: slugify(name), description: description.trim(), updated_at: new Date().toISOString() }; const result = editing ? await supabase.from("marketplace_categories").update(payload).eq("id", editing) : await supabase.from("marketplace_categories").insert([payload]); setSaving(false); if (result.error) toast.error(result.error.message); else { toast.success(editing ? "Category updated" : "Category added"); clear(); void load(); void queryClient.invalidateQueries({ queryKey: ["storefront-active-categories"] }); void queryClient.invalidateQueries({ queryKey: ["storefront-home-data"] }); } };
-  return <section className="grid gap-6 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]"><form onSubmit={(event) => void save(event)} className="space-y-4 rounded-md border border-border bg-card/60 p-5"><div><h2 className="font-display text-xl font-bold">{editing ? "Edit category" : "Add category"}</h2><p className="mt-1 text-sm text-muted-foreground">Hidden categories disappear from the storefront.</p></div><div><Label htmlFor="category-name">Category name</Label><Input id="category-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required className="mt-1" /></div><div><Label htmlFor="category-description">Description</Label><Textarea id="category-description" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={400} className="mt-1" /></div><div className="flex gap-2"><Button type="submit" disabled={saving}>{saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{editing ? "Save" : "Add category"}</Button>{editing && <Button type="button" variant="outline" onClick={clear}>Cancel</Button>}</div></form><div className="space-y-2">{rows.map((category) => <article key={category.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card/60 p-4"><div><h3 className="font-semibold">{category.name}</h3><p className="mt-1 text-sm text-muted-foreground">{category.description || "No description"}</p></div><div className="flex items-center gap-2"><span className="text-xs text-muted-foreground">{category.is_active ? "Active" : "Hidden"}</span><Switch checked={category.is_active} aria-label={`${category.is_active ? "Hide" : "Show"} ${category.name}`} onCheckedChange={async (checked) => { const { error } = await supabase.from("marketplace_categories").update({ is_active: checked, updated_at: new Date().toISOString() }).eq("id", category.id); if (error) toast.error(error.message); else { void load(); void queryClient.invalidateQueries({ queryKey: ["storefront-active-categories"] }); void queryClient.invalidateQueries({ queryKey: ["storefront-home-data"] }); } }} /><Button type="button" variant="outline" size="icon" aria-label={`Edit ${category.name}`} onClick={() => { setEditing(category.id); setName(category.name); setDescription(category.description); }}><Pencil className="h-4 w-4" /></Button></div></article>)}{!rows.length && <p className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No categories yet.</p>}</div></section>;
+  const invalidateStorefront = () => { void queryClient.invalidateQueries({ queryKey: ["storefront-active-categories"] }); void queryClient.invalidateQueries({ queryKey: ["storefront-home-data"] }); };
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!name.trim() || name.trim().length > 80 || description.length > 400) { toast.error("Check the category name and description"); return; }
+    setSaving(true);
+    try {
+      const payload = {
+        name: name.trim(),
+        slug: slugify(name),
+        description: description.trim(),
+        updated_at: new Date().toISOString(),
+        ...(editing ? {} : { sort_order: rows.reduce((max, row) => Math.max(max, row.sort_order), -1) + 1 }),
+      };
+      const result = editing
+        ? await supabase.from("marketplace_categories").update(payload).eq("id", editing).select("id").single()
+        : await supabase.from("marketplace_categories").insert([payload]).select("id").single();
+      if (result.error) toast.error(result.error.message);
+      else if (!result.data?.id) toast.error("The database did not confirm saving this category");
+      else {
+        toast.success(editing ? "Category updated" : "Category added");
+        clear();
+        await load();
+        invalidateStorefront();
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save this category");
+    } finally {
+      setSaving(false);
+    }
+  };
+  const reorder = async (index: number, direction: -1 | 1) => {
+    const reordered = moveListItem(rows, index, index + direction);
+    if (reordered[index] === rows[index]) return;
+    setSavingOrder(true);
+    try {
+      const { data, error } = await supabase.rpc("reorder_marketplace_categories", { p_ordered_ids: reordered.map((category) => category.id) });
+      if (error) { toast.error(`Category order could not be saved: ${error.message}`); return; }
+      if (data !== true) { toast.error("The database did not confirm the category order"); return; }
+      setRows(reordered.map((category, order) => ({ ...category, sort_order: order })));
+      invalidateStorefront();
+      toast.success("Category order saved");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save the category order");
+    } finally {
+      setSavingOrder(false);
+    }
+  };
+  const setCategoryActive = async (category: MarketplaceCategory, isActive: boolean) => {
+    setSavingCategoryId(category.id);
+    try {
+      const { data, error } = await supabase.from("marketplace_categories").update({ is_active: isActive, updated_at: new Date().toISOString() }).eq("id", category.id).select("id").single();
+      if (error) toast.error(error.message);
+      else if (!data?.id) toast.error("The database did not confirm this category update");
+      else {
+        setRows((current) => current.map((row) => row.id === category.id ? { ...row, is_active: isActive } : row));
+        invalidateStorefront();
+        toast.success(isActive ? "Category is visible in the storefront" : "Category hidden from the storefront");
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not update this category");
+    } finally {
+      setSavingCategoryId(null);
+    }
+  };
+  return <section className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]"><form onSubmit={(event) => void save(event)} className="min-w-0 space-y-4 rounded-md border border-border bg-card/60 p-4 sm:p-5"><div><h2 className="font-display text-xl font-bold">{editing ? "Edit category" : "Add category"}</h2><p className="mt-1 text-sm text-muted-foreground">Hidden categories disappear from the storefront. Reorder active and hidden categories below.</p></div><div><Label htmlFor="category-name">Category name</Label><Input id="category-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required className="mt-1" /></div><div><Label htmlFor="category-description">Description</Label><Textarea id="category-description" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={400} className="mt-1" /></div><div className="flex flex-wrap gap-2"><Button type="submit" disabled={saving}>{saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{editing ? "Save" : "Add category"}</Button>{editing && <Button type="button" variant="outline" onClick={clear}>Cancel</Button>}</div></form><div className="min-w-0 space-y-2">{rows.map((category, index) => <article key={category.id} className="flex min-w-0 flex-col gap-3 rounded-md border border-border bg-card/60 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4"><div className="min-w-0 flex-1"><h3 className="font-semibold">{category.name}</h3><p className="mt-1 text-sm text-muted-foreground">{category.description || "No description"}</p></div><div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end"><div className="flex items-center gap-2"><span className="text-xs text-muted-foreground">{category.is_active ? "Active" : "Hidden"}</span><Switch checked={category.is_active} disabled={savingCategoryId === category.id} aria-label={`${category.is_active ? "Hide" : "Show"} ${category.name}`} onCheckedChange={(checked) => void setCategoryActive(category, checked)} /><Button type="button" variant="outline" size="icon" aria-label={`Edit ${category.name}`} onClick={() => { setEditing(category.id); setName(category.name); setDescription(category.description); }}><Pencil className="h-4 w-4" /></Button></div><div className="flex items-center gap-1"><Button type="button" variant="ghost" size="icon" aria-label={`Move ${category.name} up`} title="Move up" disabled={savingOrder || index === 0} onClick={() => void reorder(index, -1)}><ArrowUp className="h-4 w-4" /></Button><Button type="button" variant="ghost" size="icon" aria-label={`Move ${category.name} down`} title="Move down" disabled={savingOrder || index === rows.length - 1} onClick={() => void reorder(index, 1)}><ArrowDown className="h-4 w-4" /></Button></div></div></article>)}{!rows.length && <p className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No categories yet.</p>}</div></section>;
 };
 
 export default ProductsManagement;
