@@ -3,6 +3,15 @@ export interface SubscriptionSnapshot {
   expiry_date?: string | null;
 }
 
+export interface FlowXDownloadProfile extends SubscriptionSnapshot {
+  plan?: string | null;
+  name?: string | null;
+  mobile_number?: string | null;
+  city?: string | null;
+}
+
+export type FlowXAsset = "windows" | "extension";
+
 export function hasCurrentSubscription(
   profile: SubscriptionSnapshot,
   now: Date = new Date(),
@@ -26,4 +35,18 @@ export function canResetDailyCredits(
   serviceRoleKey: string | null,
 ): boolean {
   return isAdmin || (!!serviceRoleKey && authorization === `Bearer ${serviceRoleKey}`);
+}
+
+export function canDownloadFlowXAsset(
+  profile: FlowXDownloadProfile,
+  asset: FlowXAsset,
+  now: Date = new Date(),
+): boolean {
+  if (!hasCurrentSubscription(profile, now)) return false;
+  if (asset === "windows") return true;
+
+  const plan = profile.plan?.trim().toLowerCase();
+  const hasSupportedPlan = plan === "private" || plan === "shared";
+  const profileComplete = !!(profile.name?.trim() && profile.mobile_number?.trim() && profile.city?.trim());
+  return hasSupportedPlan && profileComplete;
 }

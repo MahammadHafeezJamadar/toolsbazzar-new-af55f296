@@ -21,4 +21,4 @@
 - [x] Make product category assignment optional and add admin-managed category ordering with persisted sort order.
 - [x] Improve Super Admin mobile navigation and storefront header sizing; verify desktop, tablet, and phone layouts.
 - [ ] Verify live checkout submission, admin payment review, QR upload/display, and delivery only after an isolated test database is available; preview and published app share one database.
-- [ ] Protect the four selected FlowX download paths by moving release packages to private Cloud storage; waiting for approval to change their delivery source.
+- [ ] Cache the three FlowX packages privately with a valid subscriber download, then remove the old public GitHub ZIP assets after approval and GitHub access.

@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Download, Lock, Monitor, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
+import { hasCurrentSubscription } from "../../supabase/functions/_shared/entitlement.ts";
 
 
 
@@ -16,8 +17,8 @@ interface PlanInfo {
 const Downloads = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState(false);
   const [plan, setPlan] = useState<PlanInfo>({ active: false, plan: null, expiry: null });
-  const [winUrl, setWinUrl] = useState<string>("");
 
   useEffect(() => {
     (async () => {
@@ -27,22 +28,13 @@ const Downloads = () => {
         return;
       }
 
-      const [{ data: profile }, { data: settings }] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("plan, subscription_active, expiry_date")
-          .eq("id", session.user.id)
-          .maybeSingle(),
-        supabase
-          .from("global_settings")
-          .select("key, value")
-          .in("key", ["flowx_windows_url"]),
-      ]);
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("plan, subscription_active, expiry_date")
+        .eq("id", session.user.id)
+        .maybeSingle();
 
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const exp = profile?.expiry_date ? new Date(profile.expiry_date) : null;
-      const active = !!profile?.subscription_active && !!exp && exp >= today;
+      const active = profile ? hasCurrentSubscription(profile) : false;
 
       setPlan({
         active,
@@ -50,33 +42,26 @@ const Downloads = () => {
         expiry: profile?.expiry_date ?? null,
       });
 
-      const sanitize = (s: string) => s.trim().replace(/^["'`]+|["'`]+$/g, "").trim();
-      const get = (k: string) => {
-        const v = settings?.find((s: any) => s.key === k)?.value;
-        if (typeof v === "string") return sanitize(v);
-        if (v && typeof v === "object" && "url" in v) return sanitize(String((v as any).url ?? ""));
-        return "";
-      };
-      setWinUrl(get("flowx_windows_url"));
       setLoading(false);
     })();
   }, [navigate]);
 
-  const triggerDownload = (url: string, label: string) => {
-    if (!url) {
-      toast.error(`${label} download link not configured yet. Please contact admin.`);
-      return;
+  const triggerDownload = async () => {
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("flowx-download", { body: { asset: "windows" } });
+      if (error || typeof data?.signedUrl !== "string") {
+        toast.error(data?.error || "Unable to prepare the download. Please try again.");
+        return;
+      }
+      window.location.assign(data.signedUrl);
+      toast.success("Windows download started");
+    } catch {
+      toast.error("Unable to prepare the download. Please try again.");
+    } finally {
+      setDownloading(false);
     }
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = url.split("/").pop() || "";
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.style.display = "none";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast.success(`${label} download started`);
   };
 
 
@@ -214,7 +199,8 @@ const Downloads = () => {
                   Windows — for PC & laptop
                 </p>
                 <Button
-                  onClick={() => triggerDownload(winUrl, "Windows")}
+                  onClick={triggerDownload}
+                  disabled={downloading}
                   className="mt-6 h-12 font-bold"
                   style={{
                     background:
@@ -224,7 +210,7 @@ const Downloads = () => {
                   }}
                 >
                   <Download className="w-5 h-5 mr-2" />
-                  Download for Windows
+                  {downloading ? "Preparing secure download…" : "Download for Windows"}
                 </Button>
               </div>
             </div>

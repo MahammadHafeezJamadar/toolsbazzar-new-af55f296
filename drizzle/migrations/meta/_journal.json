@@ -176,6 +176,13 @@
       "when": 1797828776268,
       "tag": "0024_secure_daily_credit_reset_schedule",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797829427180,
+      "tag": "0025_gate_flowx_download_storage",
+      "breakpoints": true
     }
   ]
 }

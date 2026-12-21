@@ -1,12 +1,10 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Download, Lock, Puzzle, Crown, Users, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-
-const PRIVATE_EXTENSION_URL =
-  "https://github.com/MahammadHafeezJamadar/FlowX_/releases/download/Extensions/Flow_Ultra.zip";
-const SHARED_EXTENSION_URL =
-  "https://github.com/MahammadHafeezJamadar/FlowX_/releases/download/Extensions/FlowX_Extension._.Shared.zip";
+import { supabase } from "@/integrations/supabase/client";
+import { hasCurrentSubscription } from "../../supabase/functions/_shared/entitlement.ts";
 
 interface Props {
   plan?: string | null;
@@ -19,31 +17,37 @@ interface Props {
 
 const FlowXExtensionSection = ({ plan, subscriptionActive, expiryDate, name, mobileNumber, city }: Props) => {
   const navigate = useNavigate();
+  const [downloading, setDownloading] = useState(false);
 
   const planKey = (plan || "").trim().toLowerCase();
   const isPrivate = planKey === "private";
   const isShared = planKey === "shared";
   if (!isPrivate && !isShared) return null;
 
-  if (!subscriptionActive) return null;
-  if (expiryDate && new Date(expiryDate).getTime() < Date.now()) return null;
+  if (!hasCurrentSubscription({ subscription_active: subscriptionActive, expiry_date: expiryDate })) return null;
 
-  const profileComplete = !!(name && mobileNumber && city);
-  const assetUrl = isPrivate ? PRIVATE_EXTENSION_URL : SHARED_EXTENSION_URL;
-  const assetName = assetUrl.split("/").pop() || "FlowX_Extension.zip";
+  const profileComplete = !!(name?.trim() && mobileNumber?.trim() && city?.trim());
+  const assetName = isPrivate ? "Flow_Ultra.zip" : "FlowX_Extension._.Shared.zip";
 
   const accent = isPrivate ? "#c9a227" : "#c0c6cc";
   const accentSoft = isPrivate ? "rgba(201,162,39,0.14)" : "rgba(192,198,204,0.12)";
 
-  const handleDownload = () => {
-    const a = document.createElement("a");
-    a.href = assetUrl;
-    a.download = assetName;
-    a.rel = "noopener noreferrer";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    toast.success("Extension download started!");
+  const handleDownload = async () => {
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("flowx-download", { body: { asset: "extension" } });
+      if (error || typeof data?.signedUrl !== "string") {
+        toast.error(data?.error || "Unable to prepare the extension download. Please try again.");
+        return;
+      }
+      window.location.assign(data.signedUrl);
+      toast.success("Extension download started!");
+    } catch {
+      toast.error("Unable to prepare the extension download. Please try again.");
+    } finally {
+      setDownloading(false);
+    }
   };
 
   return (
@@ -106,6 +110,8 @@ const FlowXExtensionSection = ({ plan, subscriptionActive, expiryDate, name, mob
             </div>
             <button
               onClick={handleDownload}
+              disabled={downloading}
+              aria-busy={downloading}
               className="w-full h-12 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-transform duration-200 hover:-translate-y-0.5"
               style={{
                 background: isPrivate
@@ -115,7 +121,7 @@ const FlowXExtensionSection = ({ plan, subscriptionActive, expiryDate, name, mob
                 boxShadow: `0 10px 30px ${accentSoft}`,
               }}
             >
-              <Download className="h-4 w-4" /> Download Extension
+              <Download className="h-4 w-4" /> {downloading ? "Preparing secure download…" : "Download Extension"}
             </button>
           </>
         ) : (
