@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { hasCurrentSubscription } from "../_shared/entitlement.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -44,14 +45,23 @@ serve(async (req) => {
       return jsonResponse({ status: "error", message: "Not authenticated" }, 401);
     }
 
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("google_email, google_password, subscription_active, cookies_json")
-      .eq("id", user.id)
-      .single();
+    const [{ data: profile, error: profileError }, { data: isAdmin, error: adminError }] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("google_email, google_password, subscription_active, expiry_date, cookies_json")
+        .eq("id", user.id)
+        .single(),
+      supabase.rpc("is_admin", { _user_id: user.id }),
+    ]);
 
     if (profileError || !profile) {
       return jsonResponse({ status: "error", message: "Profile not found" }, 404);
+    }
+    if (adminError) {
+      return jsonResponse({ status: "error", message: "Access could not be verified" }, 503);
+    }
+    if (isAdmin !== true && !hasCurrentSubscription(profile)) {
+      return jsonResponse({ status: "error", message: "An active subscription is required" }, 403);
     }
 
     // Check global cookies first
@@ -96,7 +106,7 @@ serve(async (req) => {
         cookies: parsedCookies,
       },
       subscription: {
-        status: profile.subscription_active ? "active" : "inactive",
+        status: hasCurrentSubscription(profile) ? "active" : "inactive",
       },
     });
   } catch (error) {

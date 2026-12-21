@@ -1054,6 +1054,10 @@ export type Database = {
         Args: { p_new_id: string; p_old_id: string; p_user_id: string }
         Returns: undefined
       }
+      reset_daily_credit_usage: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       review_marketplace_payment: {
         Args: {
           p_decision: string

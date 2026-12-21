@@ -1,9 +1,40 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { canResetDailyCredits } from "../_shared/entitlement.ts";
 
 Deno.serve(async (req) => {
+  if (req.method !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed" }), {
+      status: 405,
+      headers: { "Content-Type": "application/json", "Allow": "POST" },
+    });
+  }
+
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const authorization = req.headers.get("Authorization");
+    const serviceCaller = canResetDailyCredits(false, authorization, serviceRoleKey);
+
+    let isAdmin = false;
+    if (!serviceCaller && authorization) {
+      const authClient = createClient(supabaseUrl, anonKey, {
+        global: { headers: { Authorization: authorization } },
+      });
+      const { data: { user }, error: authError } = await authClient.auth.getUser();
+      if (user && !authError) {
+        const { data: adminResult, error: adminError } = await authClient.rpc("is_admin", { _user_id: user.id });
+        isAdmin = !adminError && adminResult === true;
+      }
+    }
+
+    if (!canResetDailyCredits(isAdmin, authorization, serviceRoleKey)) {
+      return new Response(JSON.stringify({ error: "Administrator authorization required" }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     const today = new Date().toISOString().split("T")[0];
@@ -14,8 +45,11 @@ Deno.serve(async (req) => {
       .neq("last_reset_date", today);
 
     if (error) {
-      console.error("Reset error:", error);
-      return new Response(JSON.stringify({ error: error.message }), { status: 500 });
+      console.error("Daily credit reset failed:", error);
+      return new Response(JSON.stringify({ error: "Daily credit reset failed" }), {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      });
     }
 
     return new Response(JSON.stringify({ success: true, date: today }), {
