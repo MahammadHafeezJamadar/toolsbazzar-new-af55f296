@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Home, ShoppingBag, LayoutDashboard, User, LogOut } from "lucide-react";
+import { Home, ShoppingBag, Headphones, LayoutDashboard, User, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
 
@@ -22,6 +22,7 @@ const MobileBottomNav = () => {
   const items = [
     { label: "Home", icon: Home, path: "/" },
     { label: "Products", icon: ShoppingBag, path: "/marketplace" },
+    { label: "Support", icon: Headphones, path: "/#support" },
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
     { label: "Profile", icon: User, path: "/profile" },
   ];
@@ -30,8 +31,9 @@ const MobileBottomNav = () => {
   if (location.pathname.startsWith("/admin") || location.pathname.startsWith("/super-admin")) return null;
 
   const isActive = (path: string) => {
-    if (path === "/") return location.pathname === "/";
+    if (path === "/") return location.pathname === "/" && location.hash !== "#support";
     if (path === "/marketplace") return location.pathname === "/marketplace" || location.pathname.startsWith("/marketplace/");
+    if (path === "/#support") return location.pathname === "/" && location.hash === "#support";
     return location.pathname === path;
   };
 
@@ -54,7 +56,9 @@ const MobileBottomNav = () => {
             key={item.label}
             aria-current={active ? "page" : undefined}
             onClick={() => {
-              navigate(item.path);
+              if (item.path === "/#support" && location.pathname === "/" && location.hash === "#support") {
+                document.getElementById("support")?.scrollIntoView({ behavior: "smooth", block: "start" });
+              } else navigate(item.path);
             }}
             className="flex flex-col items-center justify-center gap-0.5 flex-1 h-full bg-transparent border-0 cursor-pointer transition-colors"
             style={{ color: active ? "#22d3ee" : "#6b7280" }}

@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight, ArrowUpRight, BadgeCheck, Box, BriefcaseBusiness, ChevronRight,
@@ -126,6 +126,15 @@ const productSections = [
 
 const StorefrontHome = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  useEffect(() => {
+    if (location.pathname !== "/" || location.hash !== "#support") return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById("support")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [location.hash, location.pathname]);
+
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["storefront-home-data"],
     queryFn: loadStorefrontData,
@@ -262,10 +271,10 @@ const StorefrontHome = () => {
           </div>
         </section>
 
-        <section id="support" className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 sm:py-16">
+        <section id="support" className="mx-auto max-w-[1440px] scroll-mt-24 px-4 py-12 sm:px-6 sm:py-16">
           <div className="store-support-banner rounded-3xl border border-primary/20 p-5 sm:p-8 lg:p-10">
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)] lg:items-center">
-              <div><p className="text-xs font-bold uppercase tracking-[0.15em] text-primary">Customer care</p><h2 className="mt-2 font-display text-2xl font-bold sm:text-3xl">Need Help? We’re Here for You.</h2><p className="mt-3 max-w-xl text-sm text-muted-foreground">Questions about an order, payment review or digital delivery? Get in touch through ToolsBazzar’s support channel.</p><Button type="button" className="mt-5" onClick={() => openWhatsApp("Hi ToolsBazzar Support, I need help with my order.")}><Headphones className="h-4 w-4" />WhatsApp Support</Button></div>
+              <div><p className="text-xs font-bold uppercase tracking-[0.15em] text-primary">Customer Care</p><h2 className="mt-2 font-display text-2xl font-bold sm:text-3xl">Need Help? We’re Here for You.</h2><p className="mt-3 max-w-xl text-sm text-muted-foreground">Questions about an order, payment review or digital delivery? Get in touch through ToolsBazzar’s support channel.</p><Button type="button" className="mt-5" onClick={() => openWhatsApp("Hi ToolsBazzar Support, I need help with my order.")}><Headphones className="h-4 w-4" />WhatsApp Support</Button></div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <button type="button" onClick={() => navigate("/about")} className="store-support-link"><HeartHandshake className="h-5 w-5 text-primary" /><span><b>Contact us</b><small>Speak with our team</small></span><ChevronRight className="ml-auto h-4 w-4" /></button>
                 <button type="button" onClick={() => document.getElementById("support-faq")?.scrollIntoView({ behavior: "smooth" })} className="store-support-link"><PlayCircle className="h-5 w-5 text-primary" /><span><b>Frequently asked</b><small>Payment and delivery help</small></span><ChevronRight className="ml-auto h-4 w-4" /></button>

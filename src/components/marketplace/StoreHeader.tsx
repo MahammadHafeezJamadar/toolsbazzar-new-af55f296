@@ -72,9 +72,8 @@ const StoreHeader = () => {
   const go = (path: string) => {
     setMobileOpen(false);
     if (path === "/#support") {
-      if (location.pathname === "/") {
-        navigate(path);
-        window.requestAnimationFrame(() => document.getElementById("support")?.scrollIntoView({ behavior: "smooth" }));
+      if (location.pathname === "/" && location.hash === "#support") {
+        document.getElementById("support")?.scrollIntoView({ behavior: "smooth", block: "start" });
       } else navigate(path);
       return;
     }
@@ -97,7 +96,7 @@ const StoreHeader = () => {
   };
 
   const active = (path: string) => path === "/"
-    ? location.pathname === "/"
+    ? location.pathname === "/" && location.hash !== "#support"
     : path === "/marketplace"
       ? location.pathname.startsWith("/marketplace")
       : path === "/#support"
