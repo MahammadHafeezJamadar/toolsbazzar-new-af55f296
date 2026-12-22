@@ -24,6 +24,7 @@ const primaryLinks = [
   { label: "Products", path: "/marketplace" },
   { label: "About Us", path: "/about" },
   { label: "Support", path: "/#support" },
+  { label: "Terms & Conditions", path: "/terms" },
 ];
 
 const StoreHeader = () => {
