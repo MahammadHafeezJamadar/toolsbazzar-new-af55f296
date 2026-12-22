@@ -99,12 +99,12 @@ const StoreProductCard = ({ product }: { product: StorefrontProduct }) => {
         </div>
       </button>
       <div className="grid grid-cols-2 gap-2 border-t border-border/70 p-3">
-        <Button type="button" variant="outline" size="sm" disabled={!inStock} onClick={() => {
+        <Button type="button" variant="outline" size="sm" className="w-full whitespace-nowrap" disabled={!inStock} onClick={() => {
           if (product.variants.length) { openDetails(); return; }
           addItem(product.id);
           toast.success("Added to your cart");
         }}>{product.variants.length ? "Choose option" : "Add to cart"}</Button>
-        <Button type="button" size="sm" disabled={!inStock} onClick={() => {
+        <Button type="button" size="sm" className="w-full whitespace-nowrap" disabled={!inStock} onClick={() => {
           if (product.variants.length) { openDetails(); return; }
           addItem(product.id);
           navigate("/marketplace/cart");
