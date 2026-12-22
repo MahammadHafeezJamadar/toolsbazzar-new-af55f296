@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { DEFAULT_MARKETPLACE_UPI_ID } from "@/lib/marketplace-payment";
+import { DEFAULT_MARKETPLACE_UPI_ID, readMarketplaceSettingText } from "@/lib/marketplace-payment";
 import { getMarketplaceQrUrl, uploadMarketplaceQrImage } from "@/lib/marketplace-media";
 import { toast } from "sonner";
 
@@ -20,7 +20,7 @@ const DEFAULT_INSTRUCTIONS = [
   "6. Submit payment details for verification.",
 ].join("\n");
 
-const settingText = (value: unknown) => typeof value === "string" ? value : value === null || value === undefined ? "" : String(value);
+const settingText = (value: unknown) => readMarketplaceSettingText(value);
 
 const PaymentSettingsManagement = () => {
   const queryClient = useQueryClient();

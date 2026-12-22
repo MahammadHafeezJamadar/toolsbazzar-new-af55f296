@@ -12,9 +12,8 @@ import StoreFooter from "@/components/marketplace/StoreFooter";
 import MarketplacePaymentSubmission from "@/components/marketplace/MarketplacePaymentSubmission";
 import { useStoreCart, type StoreCartLine } from "@/components/marketplace/StoreCartProvider";
 import { toast } from "sonner";
-import type { Json } from "@/integrations/supabase/types";
 import { getStorefrontBadges, isValidMarketplaceDeal, type StorefrontProduct } from "@/lib/storefront";
-import { getMarketplacePaymentStatusLabel } from "@/lib/marketplace-payment";
+import { getMarketplacePaymentStatusLabel, readMarketplaceSettingText } from "@/lib/marketplace-payment";
 
 type ProductCardData = MarketplaceProduct & { imageSigned: string | null; variants: MarketplaceVariant[]; categoryName: string | null };
 type CartDisplayLine = { line: StoreCartLine; product: MarketplaceProduct | null; variant: MarketplaceVariant | null; imageUrl: string | null; categoryName: string | null; hasVariants: boolean };
@@ -25,10 +24,7 @@ const isCartLineAvailable = ({ line, product, variant, hasVariants }: CartDispla
   return isInStock(stock) && (stock === null || line.quantity <= stock);
 };
 
-const settingText = (value: Json | undefined): string => {
-  if (typeof value === "string") return value;
-  return value === undefined || value === null ? "" : JSON.stringify(value);
-};
+const settingText = (value: unknown): string => readMarketplaceSettingText(value);
 
 const readSettings = async (): Promise<Record<string, string>> => {
   const { data } = await supabase.from("marketplace_storefront_settings").select("key,value").eq("is_public", true);
@@ -306,12 +302,12 @@ const ProductDetail = () => {
 
   return <StoreLayout>
     <div className="mb-5"><Button type="button" variant="ghost" onClick={() => navigate("/marketplace")} className="-ml-3 text-muted-foreground"><ChevronLeft className="h-4 w-4" />Products</Button></div>
-    <div className="grid gap-7 lg:grid-cols-2 lg:gap-10">
-      <section className="space-y-3">
-        <div className="relative aspect-square overflow-hidden rounded-md border border-border bg-muted">{mainImage ? <img src={mainImage} alt={product.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><ImageIcon className="h-10 w-10 text-muted-foreground" /></div>}</div>
+    <div className="grid gap-5 lg:grid-cols-2 lg:gap-8">
+      <section className="store-product-gallery space-y-3 rounded-2xl border border-border/80 bg-card/60 p-3 sm:p-4">
+        <div className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted">{mainImage ? <img src={mainImage} alt={product.name} className="h-full w-full object-contain" /> : <div className="flex h-full items-center justify-center"><ImageIcon className="h-10 w-10 text-muted-foreground" /></div>}</div>
         {gallery.length > 1 && <div className="flex gap-2 overflow-x-auto">{gallery.map((image) => <Button key={image.path} type="button" variant="ghost" onClick={() => setMainImage(image.url)} className={`h-16 w-16 shrink-0 overflow-hidden border p-0 ${mainImage === image.url ? "border-accent" : "border-border"}`}><img src={image.url} alt="" className="h-full w-full object-cover" /></Button>)}</div>}
       </section>
-      <section className="space-y-5">
+      <section className="space-y-5 rounded-2xl border border-border/80 bg-card/60 p-5 sm:p-7">
         <div><p className="text-xs font-semibold uppercase text-accent">{category}</p><h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">{product.name}</h1><p className="mt-3 text-sm text-muted-foreground">{product.short_description}</p></div>
         <div className="flex flex-wrap items-baseline gap-3 border-y border-border py-4"><span className="font-display text-3xl font-bold">{formatInr(price)}</span>{(selectedVariant?.compare_at_price ?? product.compare_at_price) !== null && <span className="text-sm text-muted-foreground line-through">{formatInr((selectedVariant?.compare_at_price ?? product.compare_at_price) ?? 0)}</span>}<span className={`text-xs ${available ? "text-accent" : "text-destructive"}`}>{available ? stock === null ? "Available" : `${stock} in stock` : "Out of stock"}</span></div>
         {variants.length > 0 && <div><Label>Choose an option</Label><div className="mt-2 grid gap-2 sm:grid-cols-2">{variants.map((variant) => <Button key={variant.id} type="button" variant={selectedVariantId === variant.id ? "secondary" : "outline"} className="h-auto justify-between py-3 text-left" disabled={!isInStock(variant.stock_quantity)} onClick={() => setSelectedVariantId(variant.id)}><span><span className="block font-medium">{variant.name}</span><span className="mt-1 block text-xs text-muted-foreground">{variant.validity_days !== null ? `${variant.validity_days} days` : "No fixed expiry"}</span></span><span>{formatInr(variant.price)}</span></Button>)}</div></div>}
@@ -334,19 +330,19 @@ const CartPage = () => {
 
   return <StoreLayout>
     <div className="mb-5"><Button type="button" variant="ghost" onClick={() => navigate("/marketplace")} className="-ml-3 text-muted-foreground"><ChevronLeft className="h-4 w-4" />Continue shopping</Button></div>
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
       <section className="space-y-4"><div><p className="text-xs font-semibold uppercase text-accent">Your selection</p><h1 className="mt-1 font-display text-2xl font-bold">Shopping cart</h1></div>
         {loading ? <div className="flex justify-center py-16"><LoaderCircle className="h-6 w-6 animate-spin text-accent" /></div> : lines.length ? lines.map(({ line, product, variant, imageUrl, hasVariants }) => {
           const currentStock = variant ? variant.stock_quantity : product?.stock_quantity;
           const price = variant?.price ?? product?.price ?? 0;
           const itemAvailable = isCartLineAvailable({ line, product, variant, imageUrl, categoryName: null, hasVariants });
-          return <article key={`${line.productId}:${line.variantId ?? "base"}`} className="flex flex-col gap-4 rounded-md border border-border bg-card/60 p-4 sm:flex-row sm:items-center">
+          return <article key={`${line.productId}:${line.variantId ?? "base"}`} className="flex flex-col gap-4 rounded-2xl border border-border/80 bg-card/70 p-4 sm:flex-row sm:items-center sm:p-5">
             <div className="flex min-w-0 flex-1 items-center gap-3">{imageUrl ? <img src={imageUrl} alt="" className="h-16 w-16 shrink-0 rounded-sm object-cover" /> : <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-sm bg-muted"><ImageIcon className="h-5 w-5 text-muted-foreground" /></div>}<div className="min-w-0"><p className="truncate font-semibold">{product?.name ?? "Product unavailable"}</p><p className="mt-1 text-xs text-muted-foreground">{variant?.name ?? product?.sku ?? ""}</p>{!itemAvailable && <p className="mt-1 text-xs text-destructive">This option is no longer available or has insufficient stock.</p>}</div></div>
             <div className="flex items-center justify-between gap-3 sm:justify-end"><div className="flex items-center gap-1"><Button type="button" variant="outline" size="icon" aria-label="Decrease quantity" onClick={() => setQuantity(line.productId, line.variantId, line.quantity - 1)}><Minus className="h-3 w-3" /></Button><span className="w-8 text-center text-sm tabular-nums">{line.quantity}</span><Button type="button" variant="outline" size="icon" aria-label="Increase quantity" disabled={currentStock !== null && currentStock !== undefined && line.quantity >= currentStock} onClick={() => setQuantity(line.productId, line.variantId, line.quantity + 1)}><Plus className="h-3 w-3" /></Button></div><span className="min-w-24 text-right font-semibold">{formatInr(price * line.quantity)}</span><Button type="button" variant="ghost" size="icon" aria-label="Remove from cart" onClick={() => removeItem(line.productId, line.variantId)}><Trash2 className="h-4 w-4" /></Button></div>
           </article>;
         }) : <div className="border-y border-border py-16 text-center"><ShoppingBag className="mx-auto h-8 w-8 text-muted-foreground" /><p className="mt-3 font-semibold">Your cart is empty</p><p className="mt-1 text-sm text-muted-foreground">Add a product to get started.</p><Button type="button" className="mt-5" onClick={() => navigate("/marketplace")}>Browse products</Button></div>}
       </section>
-      {lines.length > 0 && <aside className="h-fit space-y-4 border-t border-border pt-5 lg:sticky lg:top-24 lg:border-t-0 lg:pt-0"><h2 className="font-display text-lg font-bold">Order summary</h2><div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span>{formatInr(subtotal)}</span></div><div className="flex justify-between border-t border-border pt-3 font-semibold"><span>Total</span><span>{formatInr(subtotal)}</span></div><p className="text-xs text-muted-foreground">Any applied coupon and current stock are checked again when the order is placed.</p><Button type="button" className="w-full" onClick={() => navigate("/marketplace/checkout")} disabled={unavailable || loading}>Continue to checkout<ArrowRight className="h-4 w-4" /></Button></aside>}
+      {lines.length > 0 && <aside className="h-fit space-y-4 rounded-2xl border border-primary/15 bg-card/70 p-5 lg:sticky lg:top-24"><h2 className="font-display text-lg font-bold">Order summary</h2><div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span>{formatInr(subtotal)}</span></div><div className="flex justify-between border-t border-border pt-3 font-semibold"><span>Total</span><span>{formatInr(subtotal)}</span></div><p className="text-xs text-muted-foreground">Any applied coupon and current stock are checked again when the order is placed.</p><Button type="button" className="w-full" onClick={() => navigate("/marketplace/checkout")} disabled={unavailable || loading}>Continue to checkout<ArrowRight className="h-4 w-4" /></Button></aside>}
     </div>
   </StoreLayout>;
 };
@@ -472,13 +468,13 @@ const CheckoutPage = () => {
 
   return <StoreLayout>
     <div className="mb-5"><Button type="button" variant="ghost" onClick={() => navigate("/marketplace/cart")} className="-ml-3 text-muted-foreground"><ChevronLeft className="h-4 w-4" />Cart</Button></div>
-    <form onSubmit={(event) => void placeOrder(event)} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <section className="space-y-5"><div><p className="text-xs font-semibold uppercase text-accent">Checkout</p><h1 className="mt-1 font-display text-2xl font-bold">Confirm your order</h1></div>
+    <form onSubmit={(event) => void placeOrder(event)} className="grid w-full min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8">
+      <section className="min-w-0 space-y-5 rounded-2xl border border-border/80 bg-card/60 p-5 sm:p-7"><div><p className="text-xs font-semibold uppercase text-accent">Checkout</p><h1 className="mt-1 font-display text-2xl font-bold">Confirm your order</h1></div>
         {!sessionEmail ? <div className="rounded-md border border-border p-5"><p className="font-semibold">Sign in to complete your order</p><p className="mt-1 text-sm text-muted-foreground">Your purchase history and delivery details are saved to your account.</p><Button type="button" className="mt-4" onClick={() => navigate("/login")}>Sign in</Button></div> : <div className="grid gap-4 sm:grid-cols-2"><div><Label htmlFor="checkout-name">Name</Label><Input id="checkout-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required className="mt-1" /></div><div><Label htmlFor="checkout-email">Account email</Label><Input id="checkout-email" value={sessionEmail} readOnly className="mt-1" /></div><div className="sm:col-span-2"><Label htmlFor="checkout-phone">Phone (optional)</Label><Input id="checkout-phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={40} className="mt-1" /></div></div>}
         <div className="rounded-xl border border-border bg-card/60 p-4"><h2 className="font-semibold">Manual UPI payment</h2><p className="mt-1 text-sm text-muted-foreground">Your order ID, confirmed INR amount, UPI payment details, transaction reference form and optional private screenshot upload appear after the order is placed.</p><p className="mt-2 text-xs text-muted-foreground">Payment stays pending verification until an administrator checks it independently.</p></div>
       </section>
-      <aside className="h-fit space-y-4 border-t border-border pt-5 lg:sticky lg:top-24 lg:border-t-0 lg:pt-0"><h2 className="font-display text-lg font-bold">Summary</h2>{loading ? <LoaderCircle className="h-5 w-5 animate-spin text-accent" /> : lines.map(({ line, product, variant }) => <div key={`${line.productId}-${line.variantId ?? "base"}`} className="flex justify-between gap-3 text-sm"><span className="min-w-0 truncate text-muted-foreground">{product?.name ?? "Unavailable product"}{variant?.name ? ` · ${variant.name}` : ""} × {line.quantity}</span><span className="shrink-0">{formatInr((variant?.price ?? product?.price ?? 0) * line.quantity)}</span></div>)}
-        <div className="flex gap-2 border-y border-border py-3"><Input value={couponCode} onChange={(event) => { setCouponCode(event.target.value); setCouponApplied(false); setCouponDiscount(0); }} placeholder="Coupon code" maxLength={32} /><Button type="button" variant="outline" onClick={() => void applyCoupon()}>Apply</Button></div>
+      <aside className="h-fit w-full min-w-0 space-y-4 rounded-2xl border border-primary/15 bg-card/70 p-5 lg:sticky lg:top-24"><h2 className="font-display text-lg font-bold">Summary</h2>{loading ? <LoaderCircle className="h-5 w-5 animate-spin text-accent" /> : lines.map(({ line, product, variant }) => <div key={`${line.productId}-${line.variantId ?? "base"}`} className="flex justify-between gap-3 text-sm"><span className="min-w-0 truncate text-muted-foreground">{product?.name ?? "Unavailable product"}{variant?.name ? ` · ${variant.name}` : ""} × {line.quantity}</span><span className="shrink-0">{formatInr((variant?.price ?? product?.price ?? 0) * line.quantity)}</span></div>)}
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2 border-y border-border py-3"><Input className="min-w-0" value={couponCode} onChange={(event) => { setCouponCode(event.target.value); setCouponApplied(false); setCouponDiscount(0); }} placeholder="Coupon code" maxLength={32} /><Button type="button" variant="outline" className="shrink-0" onClick={() => void applyCoupon()}>Apply</Button></div>
         <div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span>{formatInr(subtotal)}</span></div>{couponDiscount > 0 && <div className="flex justify-between text-sm"><span className="text-muted-foreground">Discount</span><span className="text-accent">−{formatInr(couponDiscount)}</span></div>}<div className="flex justify-between border-t border-border pt-3 font-semibold"><span>Estimated total</span><span>{formatInr(total)}</span></div><p className="text-xs text-muted-foreground">The final amount is calculated by the server when your order is created.</p>
         <Button type="submit" className="w-full" disabled={placing || loading || invalidLines || !sessionEmail}>{placing ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Create order &amp; show payment details</Button>
       </aside>

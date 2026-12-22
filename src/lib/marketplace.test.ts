@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hasCompleteMarketplaceDelivery, isInStock, isPublicMarketplaceProduct, moveListItem, productInputSchema, sanitizeProductDescription, slugify, variantInputSchema } from "./marketplace";
-import { canApproveMarketplacePayment, canCompleteMarketplaceDelivery, canSubmitMarketplacePayment, canViewMarketplaceQr, DEFAULT_MARKETPLACE_UPI_ID, getMarketplacePaymentStatusLabel, PAYMENT_SUBMISSION_SUCCESS_MESSAGE } from "./marketplace-payment";
+import { canApproveMarketplacePayment, canCompleteMarketplaceDelivery, canSubmitMarketplacePayment, canViewMarketplaceQr, DEFAULT_MARKETPLACE_UPI_ID, getMarketplacePaymentStatusLabel, PAYMENT_SUBMISSION_SUCCESS_MESSAGE, readMarketplaceSettingText } from "./marketplace-payment";
 import { getStorefrontProductSections, isValidMarketplaceDeal } from "./storefront";
 
 describe("marketplace input rules", () => {
@@ -89,6 +89,14 @@ describe("marketplace input rules", () => {
 });
 
 describe("manual marketplace payment rules", () => {
+  it("displays legacy JSON-quoted settings as plain text without changing native values", () => {
+    expect(readMarketplaceSettingText('"9448646624@fam"')).toBe("9448646624@fam");
+    expect(readMarketplaceSettingText('"1. Pay the exact amount.\\n2. Submit the reference."')).toBe("1. Pay the exact amount.\n2. Submit the reference.");
+    expect(readMarketplaceSettingText("9448646624@fam")).toBe("9448646624@fam");
+    expect(readMarketplaceSettingText(true)).toBe("true");
+    expect(readMarketplaceSettingText({ enabled: true })).toBe('{"enabled":true}');
+  });
+
   it("keeps submitted payments pending verification until an administrator approves them", () => {
     expect(getMarketplacePaymentStatusLabel("pending_review")).toBe("Pending Verification");
     expect(canApproveMarketplacePayment("unpaid", null)).toBe(false);

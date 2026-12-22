@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
-import { ChevronDown, Menu, Moon, Search, ShoppingBag, Sun, UserRound } from "lucide-react";
+import { ChevronDown, FileText, Headset, House, Info, Menu, Moon, Search, ShoppingBag, Sun, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -20,11 +20,11 @@ import { slugify, type MarketplaceCategory } from "@/lib/marketplace";
 import { useStoreCart } from "./StoreCartProvider";
 
 const primaryLinks = [
-  { label: "Home", path: "/" },
-  { label: "Products", path: "/marketplace" },
-  { label: "About Us", path: "/about" },
-  { label: "Support", path: "/#support" },
-  { label: "Terms & Conditions", path: "/terms" },
+  { label: "Home", path: "/", icon: House },
+  { label: "Products", path: "/marketplace", icon: ShoppingBag },
+  { label: "About Us", path: "/about", icon: Info },
+  { label: "Support", path: "/#support", icon: Headset },
+  { label: "Terms & Conditions", path: "/terms", icon: FileText },
 ];
 
 const StoreHeader = () => {
@@ -104,18 +104,21 @@ const StoreHeader = () => {
         ? location.pathname === "/" && location.hash === "#support"
         : location.pathname === path;
 
-  const linkButton = (link: typeof primaryLinks[number], mobile = false) => (
+  const linkButton = (link: typeof primaryLinks[number], mobile = false) => {
+    const Icon = link.icon;
+    return (
     <Button
       key={link.label}
       type="button"
       variant="ghost"
       onClick={() => go(link.path)}
       aria-current={active(link.path) ? "page" : undefined}
-      className={`${mobile ? "w-full justify-start" : "h-9 px-2.5 text-xs"} ${active(link.path) ? "store-nav-active" : "text-muted-foreground"}`}
+      className={`${mobile ? "h-11 w-full justify-start gap-3 rounded-xl px-3" : "h-9 gap-1.5 rounded-xl px-2.5 text-xs"} ${active(link.path) ? "store-nav-active" : "text-muted-foreground"}`}
     >
-      {link.label}
+      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{link.label}
     </Button>
-  );
+    );
+  };
 
   return (
     <>
@@ -126,7 +129,7 @@ const StoreHeader = () => {
             <span className="font-display text-sm font-extrabold tracking-tight text-foreground sm:text-lg">ToolsBazzar</span>
           </Button>
 
-          <nav className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex" aria-label="Main navigation">
+          <nav className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 xl:flex" aria-label="Main navigation">
             {primaryLinks.map((link) => linkButton(link))}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -160,7 +163,7 @@ const StoreHeader = () => {
             {loggedIn ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="outline" size="sm" className="hidden max-w-40 gap-2 sm:inline-flex">
+                <Button type="button" variant="outline" size="sm" className="hidden max-w-40 gap-2 sm:inline-flex">
                     <UserRound className="h-4 w-4 shrink-0" /><span className="truncate">My account</span>
                   </Button>
                 </DropdownMenuTrigger>
@@ -175,11 +178,11 @@ const StoreHeader = () => {
                   <DropdownMenuItem onSelect={() => void logout()}>Sign out</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            ) : <Button type="button" size="sm" onClick={() => go("/login")} className="hidden sm:inline-flex">Login</Button>}
+            ) : <Button type="button" size="sm" onClick={() => go("/login")} className="hidden gap-2 sm:inline-flex"><UserRound className="h-4 w-4" />Login</Button>}
 
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
-                <Button type="button" variant="outline" size="icon" className="h-9 w-9 lg:hidden sm:h-10 sm:w-10" aria-label="Open menu"><Menu className="h-4 w-4" /></Button>
+                <Button type="button" variant="outline" size="icon" className="h-9 w-9 xl:hidden sm:h-10 sm:w-10" aria-label="Open menu"><Menu className="h-4 w-4" /></Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-[min(88vw,360px)] overflow-y-auto border-border bg-background p-0">
                 <SheetHeader className="border-b border-border p-5 text-left">
@@ -199,6 +202,14 @@ const StoreHeader = () => {
                     <Button type="button" className="w-full" onClick={() => go("/login")}>Login</Button>
                     <Button type="button" variant="outline" className="w-full" onClick={() => go("/register")}>Create account</Button>
                   </>}
+                  <div className="my-3 border-t border-border" />
+                  <Button type="button" variant="outline" className="w-full justify-start gap-3" onClick={() => go("/marketplace/cart")}>
+                    <ShoppingBag className="h-4 w-4" />Shopping cart<span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{itemCount}</span>
+                  </Button>
+                  <Button type="button" variant="ghost" className="w-full justify-start gap-3" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+                    {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                    Switch to {theme === "dark" ? "light" : "dark"} theme
+                  </Button>
                 </nav>
               </SheetContent>
             </Sheet>

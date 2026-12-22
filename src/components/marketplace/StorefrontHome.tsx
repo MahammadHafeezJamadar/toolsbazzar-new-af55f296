@@ -14,6 +14,7 @@ import StoreFooter from "@/components/marketplace/StoreFooter";
 import { useStoreCart } from "@/components/marketplace/StoreCartProvider";
 import { formatInr, getMarketplaceImageUrl, isInStock, slugify, type MarketplaceCategory, type MarketplaceProduct, type MarketplaceVariant } from "@/lib/marketplace";
 import { getStorefrontBadges, getStorefrontProductSections, isValidMarketplaceDeal, type StorefrontProduct } from "@/lib/storefront";
+import { readMarketplaceSettingText } from "@/lib/marketplace-payment";
 import { toast } from "sonner";
 
 type StorefrontData = { products: StorefrontProduct[]; categories: MarketplaceCategory[]; settings: Record<string, string> };
@@ -21,7 +22,7 @@ type StorefrontData = { products: StorefrontProduct[]; categories: MarketplaceCa
 const readSettings = async () => {
   const { data, error } = await supabase.from("marketplace_storefront_settings").select("key,value").eq("is_public", true);
   if (error) throw error;
-  return Object.fromEntries((data ?? []).map(({ key, value }) => [key, typeof value === "string" ? value : value === null ? "" : JSON.stringify(value)]));
+  return Object.fromEntries((data ?? []).map(({ key, value }) => [key, readMarketplaceSettingText(value)]));
 };
 
 const loadStorefrontData = async (): Promise<StorefrontData> => {
@@ -231,7 +232,7 @@ const StorefrontHome = () => {
             const displayProducts = productsInSection.slice(0, 4);
             return <section key={section.key} id={"id" in section ? section.id : undefined}>
               <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.15em] text-primary">ToolsBazzar collection</p><h2 className="mt-2 font-display text-2xl font-bold sm:text-3xl">{section.title}</h2><p className="mt-2 text-sm text-muted-foreground">{section.description}</p></div><Button type="button" variant="ghost" onClick={() => navigate(section.path)} className="shrink-0">View all<ArrowUpRight className="h-4 w-4" /></Button></div>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{displayProducts.map((product) => <StoreProductCard key={product.id} product={product} />)}</div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{displayProducts.map((product) => <StoreProductCard key={product.id} product={product} />)}</div>
             </section>;
           })}
         </div>
