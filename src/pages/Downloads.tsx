@@ -74,7 +74,7 @@ const Downloads = () => {
   }
 
   return (
-    <div className="min-h-screen bg-black text-white pb-24">
+    <div className="min-h-screen bg-black pb-[calc(6rem_+_env(safe-area-inset-bottom,0px))] text-white md:pb-0">
       {/* Header */}
       <div className="sticky top-0 z-10 backdrop-blur-xl bg-black/80 border-b border-white/5">
         <div className="max-w-3xl mx-auto px-5 py-4 flex items-center gap-3">

@@ -92,7 +92,7 @@ const useCartDisplay = (items: StoreCartLine[]) => {
 };
 
 const StoreLayout = ({ children }: { children: ReactNode }) => (
-  <div className="storefront-theme min-h-screen bg-background pb-20 text-foreground md:pb-0">
+  <div className="storefront-theme min-h-screen bg-background pb-[calc(6rem_+_env(safe-area-inset-bottom,0px))] text-foreground md:pb-0">
     <StoreHeader />
     <main className="mx-auto min-h-[calc(100vh-9rem)] max-w-7xl px-4 py-6 sm:px-6 sm:py-9">{children}</main>
     <StoreFooter />

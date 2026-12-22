@@ -163,7 +163,7 @@ const StorefrontHome = () => {
   const openWhatsApp = (message: string) => window.open(`https://wa.me/919448646624?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
 
   return (
-    <div className="storefront-theme min-h-screen bg-background pb-20 text-foreground md:pb-0">
+    <div className="storefront-theme min-h-screen bg-background pb-[calc(6rem_+_env(safe-area-inset-bottom,0px))] text-foreground md:pb-0">
       <StoreHeader />
       <main>
         <section className="store-hero relative overflow-hidden border-b border-border/60">

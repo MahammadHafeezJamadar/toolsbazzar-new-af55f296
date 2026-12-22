@@ -194,7 +194,7 @@ const Terms = () => {
   };
 
   return (
-    <div className="storefront-theme min-h-screen bg-background pb-20 text-foreground md:pb-0">
+    <div className="storefront-theme min-h-screen bg-background pb-[calc(6rem_+_env(safe-area-inset-bottom,0px))] text-foreground md:pb-0">
       <StoreHeader />
       <main>
         <header className="border-b border-border/70 bg-card/30">

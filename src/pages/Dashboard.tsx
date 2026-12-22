@@ -206,7 +206,7 @@ const Dashboard = () => {
   const initials = (profile?.name || "U").split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
 
   return (
-    <div className="min-h-screen pb-16 md:pb-0" style={{ background: "#050505", fontFamily: FONT_BODY }}>
+    <div className="min-h-screen pb-[calc(6rem_+_env(safe-area-inset-bottom,0px))] md:pb-0" style={{ background: "#050505", fontFamily: FONT_BODY }}>
       {/* Desktop Nav */}
       <nav className="sticky top-0 z-50 border-b hidden md:block backdrop-blur-xl" style={{ background: "rgba(5,5,5,0.85)", borderColor: CARD_BORDER }}>
         <div className="container mx-auto flex items-center justify-between h-14 px-4">
@@ -238,29 +238,16 @@ const Dashboard = () => {
           <button onClick={() => navigate("/")} className="text-lg font-bold bg-transparent border-0 cursor-pointer" style={{ fontFamily: FONT_HEAD, color: "#E8F4F2" }}>
             ToolsBazzar
           </button>
+          {profile?.is_admin && (
+            <Button type="button" variant="ghost" size="icon" aria-label="Open admin panel" title="Admin" onClick={() => navigate("/admin")} className="ml-auto mr-2 text-accent">
+              <Shield className="h-4 w-4" />
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={handleLogout} className="text-muted-foreground hover:text-foreground">
             <LogOut className="h-4 w-4" />
           </Button>
         </div>
       </nav>
-
-      {/* Mobile Bottom Nav */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 border-t md:hidden flex items-center justify-around h-14" style={{ background: "#0a0d0c", borderColor: CARD_BORDER }}>
-        <button onClick={() => navigate("/dashboard")} className="flex flex-col items-center gap-0.5 bg-transparent border-0 cursor-pointer" style={{ color: TEAL }}>
-          <Home className="h-5 w-5" />
-          <span className="text-[10px]">Home</span>
-        </button>
-        <button onClick={() => navigate("/profile")} className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-foreground bg-transparent border-0 cursor-pointer">
-          <User className="h-5 w-5" />
-          <span className="text-[10px]">Profile</span>
-        </button>
-        {profile?.is_admin && (
-          <button onClick={() => navigate("/admin")} className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-foreground bg-transparent border-0 cursor-pointer">
-            <Shield className="h-5 w-5" />
-            <span className="text-[10px]">Admin</span>
-          </button>
-        )}
-      </div>
 
       <div className="container mx-auto px-4 py-8 max-w-5xl">
         {/* Announcement Banner */}

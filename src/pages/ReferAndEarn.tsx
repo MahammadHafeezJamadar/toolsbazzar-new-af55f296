@@ -53,7 +53,7 @@ const ReferAndEarn = () => {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pb-[calc(6rem_+_env(safe-area-inset-bottom,0px))] md:pb-0">
       <nav className="glass border-b border-border/30 sticky top-0 z-50">
         <div className="container mx-auto flex items-center justify-between h-16 px-4">
           <Link to="/" className="text-xl font-bold gradient-text">ToolsBazzar</Link>

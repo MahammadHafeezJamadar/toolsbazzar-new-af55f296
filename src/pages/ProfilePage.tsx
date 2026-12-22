@@ -106,7 +106,7 @@ const ProfilePage = () => {
   }
 
   return (
-    <div className="storefront-theme min-h-screen bg-background pb-20 text-foreground md:pb-0">
+    <div className="storefront-theme min-h-screen bg-background pb-[calc(6rem_+_env(safe-area-inset-bottom,0px))] text-foreground md:pb-0">
       {/* Nav */}
       <nav className="sticky top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4">

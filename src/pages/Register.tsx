@@ -62,7 +62,7 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
+    <div className="min-h-screen flex items-center justify-center px-4 pb-[calc(6rem_+_env(safe-area-inset-bottom,0px))] md:pb-0">
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[400px] h-[400px] rounded-full bg-accent/10 blur-[100px] pointer-events-none" />
       <div className="w-full max-w-md glass rounded-2xl p-8 relative z-10">
         <div className="text-center mb-8">
