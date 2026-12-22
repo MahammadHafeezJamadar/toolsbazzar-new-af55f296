@@ -94,11 +94,11 @@ const PaymentSettingsManagement = () => {
     setSaving(true);
     const { data: { session } } = await supabase.auth.getSession();
     const rows = [
-      { key: "payment_upi_id", value: JSON.stringify(cleanUpi) },
-      { key: "payment_recipient_name", value: JSON.stringify(recipientName.trim()) },
-      { key: "payment_qr_path", value: JSON.stringify(qrPath) },
-      { key: "payment_qr_enabled", value: JSON.stringify(qrEnabled && !!qrPath) },
-      { key: "payment_instructions", value: JSON.stringify(instructions.trim()) },
+      { key: "payment_upi_id", value: cleanUpi },
+      { key: "payment_recipient_name", value: recipientName.trim() },
+      { key: "payment_qr_path", value: qrPath.trim() || null },
+      { key: "payment_qr_enabled", value: qrEnabled && !!qrPath.trim() },
+      { key: "payment_instructions", value: instructions.trim() },
     ].map((row) => ({ ...row, is_public: true, updated_by: session?.user.id, updated_at: new Date().toISOString() }));
     const { error } = await supabase.from("marketplace_storefront_settings").upsert(rows, { onConflict: "key" });
     setSaving(false);
