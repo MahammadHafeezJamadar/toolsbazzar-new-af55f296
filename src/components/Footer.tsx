@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 const columns = [
   { title: "Platform", links: [{ label: "Features", href: "#features" }, { label: "Pricing", href: "#pricing" }, { label: "Dashboard", href: "/dashboard" }] },
   { title: "Account", links: [{ label: "Login", href: "/login" }, { label: "Register", href: "/register" }, { label: "Refer & Earn", href: "/refer" }] },
-  { title: "Legal", links: [{ label: "Privacy Policy", href: "#" }, { label: "Terms of Service", href: "#" }, { label: "Cookie Policy", href: "#" }] },
+  { title: "Legal", links: [{ label: "Privacy Policy", href: "#" }, { label: "Terms & Conditions", href: "/terms" }, { label: "Cookie Policy", href: "#" }] },
 ];
 
 const Footer = () => (

@@ -24,6 +24,7 @@ import Downloads from "./pages/Downloads";
 import SuperAdmin from "./pages/SuperAdmin";
 import Marketplace from "./pages/Marketplace";
 import About from "./pages/About";
+import Terms from "./pages/Terms";
 
 const queryClient = new QueryClient();
 
@@ -52,6 +53,7 @@ const App = () => (
               <Route path="/super-admin/*" element={<SuperAdmin />} />
               <Route path="/marketplace/*" element={<Marketplace />} />
               <Route path="/about" element={<About />} />
+              <Route path="/terms" element={<Terms />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
             <MobileBottomNav />

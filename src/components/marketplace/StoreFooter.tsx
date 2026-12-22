@@ -64,7 +64,7 @@ const StoreFooter = () => {
             {link("About Us", () => navigate("/about"))}
             {link("Contact Us", () => document.getElementById("support") ? document.getElementById("support")?.scrollIntoView({ behavior: "smooth" }) : navigate("/#support"))}
             {link("Privacy policy", () => openSupport("Hi, please share the current Privacy Policy for ToolsBazzar."))}
-            {link("Terms and conditions", () => openSupport("Hi, please share the current Terms and Conditions for ToolsBazzar."))}
+            {link("Terms and conditions", () => navigate("/terms"))}
             {link("Refund policy", () => openSupport("Hi, please share the current Refund Policy for ToolsBazzar."))}
           </div>
 
